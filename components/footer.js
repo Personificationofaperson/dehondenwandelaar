@@ -1,5 +1,5 @@
 import Image from "next/image"
-import { RINGTWICE_URL, TELEFOON_LINK, TELEFOON_WEERGAVE, whatsappLink } from "../lib/prijzen"
+import { RINGTWICE_URL, TELEFOON_LINK, TELEFOON_WEERGAVE, WHATSAPP_BERICHT, whatsappLink } from "../lib/prijzen"
 
 const MENU = [
   { label: "Diensten", href: "/#diensten" },
@@ -53,10 +53,10 @@ export default function Footer() {
                 {TELEFOON_WEERGAVE}
               </a>
             </li>
-            <li>Werkgebied: 7 km rondom Dilsen-Stokkem</li>
+            <li>Werkgebied: 5 km rondom Dilsen-Stokkem</li>
             <li className="pt-2">
               <a
-                href={whatsappLink("Hoi Kimberly! Ik heb een vraag over de hondenuitlaatservice.")}
+                href={whatsappLink(WHATSAPP_BERICHT)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-bold text-accent hover:underline"

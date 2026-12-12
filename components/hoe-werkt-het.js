@@ -59,19 +59,6 @@ export default function HoeWerktHet() {
           ))}
         </ol>
 
-        <div className="card reveal mt-6 flex flex-col gap-5 bg-accent-soft p-7 sm:flex-row sm:items-center">
-          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-soft">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#355B47" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-          </span>
-          <p className="text-[15px] leading-relaxed text-muted">
-            <strong className="text-ink">Alle boekingen lopen via Ring Twice.</strong>{" "}
-            Daardoor is elke opdracht automatisch verzekerd en verloopt de betaling voor
-            jou volledig veilig. Geen gedoe met cash of facturen, wel zekerheid.
-          </p>
-        </div>
       </div>
     </section>
   )

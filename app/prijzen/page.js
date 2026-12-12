@@ -1,22 +1,18 @@
 import Link from "next/link"
-import Calculator from "../../components/calculator"
 import Cta from "../../components/cta"
 import Poot from "../../components/poot"
-import {
-  DIENSTEN,
-  HONDEN_OPTIES,
-  KM_TARIEF,
-  euro,
-  ritkost,
-  reiskost,
-} from "../../lib/prijzen"
+import { DIENSTEN, HONDEN_OPTIES, STRAAL_KM, euro } from "../../lib/prijzen"
 
 const BASIS = "https://dehondenwandelaar.be"
+
+const wandeling = DIENSTEN.find((d) => d.id === "wandeling")
+const dagpakket = DIENSTEN.find((d) => d.id === "dagpakket-1")
+const tweedeHond = HONDEN_OPTIES.find((h) => h.aantal === 2)
 
 export const metadata = {
   title: "Wat kost een hondenuitlaatservice? Prijzen 2026",
   description:
-    "Een wandeling van 30 minuten kost € 18, plus € 0,52 per gereden kilometer. Alle prijzen van de hondenuitlaatservice in Dilsen-Stokkem, met rekenvoorbeelden en een calculator.",
+    `Een wandeling van 30 minuten kost ${euro(wandeling.prijs)}, zonder reiskost. Alle prijzen van de hondenuitlaatservice in Dilsen-Stokkem, met rekenvoorbeelden.`,
   alternates: { canonical: "/prijzen" },
   openGraph: {
     type: "article",
@@ -25,40 +21,29 @@ export const metadata = {
     siteName: "De Hondenwandelaar",
     title: "Wat kost een hondenuitlaatservice? Prijzen 2026",
     description:
-      "Wandeling 30 minuten € 18, dagpakket € 70, plus € 0,52 per gereden kilometer. Alle tarieven op een rij.",
+      `Wandeling 30 minuten ${euro(wandeling.prijs)}, dagpakket ${euro(dagpakket.prijs)}, zonder reiskost. Alle tarieven op een rij.`,
   },
 }
 
-const wandeling = DIENSTEN.find((d) => d.id === "wandeling")
-const dagpakket = DIENSTEN.find((d) => d.id === "dagpakket-1")
-const tweedeHond = HONDEN_OPTIES.find((h) => h.aantal === 2)
-
-// De rekenvoorbeelden komen uit dezelfde functies als de calculator, dus ze
-// kunnen nooit uit elkaar lopen met wat een bezoeker zelf uitrekent.
-const AFSTANDEN = [2, 4, 7]
 
 const VRAGEN = [
   {
     vraag: "Wat kost een hondenuitlaatservice per uur?",
     antwoord: `Ik reken niet per uur maar per wandeling. Een wandeling duurt 30 minuten en kost ${euro(
       wandeling.prijs,
-    )}, plus de reiskost naar jouw adres. Omgerekend komt dat op ongeveer ${euro(
+    )}, zonder reiskost. Omgerekend komt dat op ongeveer ${euro(
       wandeling.prijs * 2,
     )} per uur wandeltijd, maar je betaalt alleen voor de wandelingen die je afneemt.`,
   },
   {
-    vraag: "Zit de reiskost bij de prijs inbegrepen?",
-    antwoord: `Nee, die komt er apart bij, zodat je niet meebetaalt aan de kilometers van iemand anders. Het is € ${KM_TARIEF
-      .toFixed(2)
-      .replace(".", ",")} per gereden kilometer, heen en terug gerekend. Voor de meeste adressen in Dilsen-Stokkem komt dat neer op ${euro(
-      ritkost(2),
-    )} tot ${euro(ritkost(7))} per bezoek.`,
+    vraag: "Rekenen jullie reiskost aan?",
+    antwoord: `Nee. Ik werk enkel binnen ${STRAAL_KM} km rond Dilsen-Stokkem, dus de prijs is overal in mijn werkgebied dezelfde.`,
   },
   {
     vraag: "Wat kost een tweede hond?",
     antwoord: `Een tweede hond kost ${euro(
       tweedeHond.meerprijs,
-    )} extra per wandeling. De reiskost betaal je maar één keer, want het is dezelfde rit. Meer dan twee honden doe ik niet, en een duo vormen we alleen als hun karakters bij elkaar passen.`,
+    )} extra per wandeling. Meer dan twee honden doe ik niet, en een duo vormen we alleen als hun karakters bij elkaar passen.`,
   },
   {
     vraag: "Moet ik een abonnement nemen?",
@@ -78,7 +63,7 @@ const VRAGEN = [
   {
     vraag: "Wat als ik net buiten je werkgebied woon?",
     antwoord:
-      "Ik blijf binnen 7 km rond Dilsen-Stokkem, ook voor het dagpakket. Zit je er net buiten, stuur dan een berichtje, dan kijken we samen wat haalbaar is.",
+      `Ik blijf binnen ${STRAAL_KM} km rond Dilsen-Stokkem, ook voor het dagpakket. Zit je er net buiten, stuur dan een berichtje, dan kijken we samen wat haalbaar is.`,
   },
 ]
 
@@ -106,7 +91,7 @@ const jsonLd = {
       areaServed: {
         "@type": "GeoCircle",
         geoMidpoint: { "@type": "GeoCoordinates", latitude: 51.0347, longitude: 5.7381 },
-        geoRadius: 7000,
+        geoRadius: STRAAL_KM * 1000,
       },
       offers: [
         {
@@ -158,8 +143,8 @@ export default function Prijzen() {
               zo'n dienst kost. */}
           <p className="lead mt-6 max-w-2xl">
             Bij De Hondenwandelaar in Dilsen-Stokkem kost een wandeling van 30 minuten{" "}
-            <strong className="text-ink">{euro(wandeling.prijs)}</strong>, plus € 0,52
-            per gereden kilometer. Een dagpakket met twee bezoeken van 45 minuten kost{" "}
+            <strong className="text-ink">{euro(wandeling.prijs)}</strong>, zonder reiskost.
+            Een dagpakket met twee bezoeken van 45 minuten kost{" "}
             <strong className="text-ink">{euro(dagpakket.prijs)}</strong>. Een tweede
             hond kost {euro(tweedeHond.meerprijs)} extra. De kennismaking is gratis.
           </p>
@@ -191,14 +176,13 @@ export default function Prijzen() {
         <div className="shell section">
           <h2>Tarieven van de hondenuitlaatservice</h2>
           <p className="lead mt-4 max-w-2xl">
-            Dit zijn de vaste bedragen. De reiskost hangt af van je adres en reken je
-            verderop op deze pagina uit.
+            Dit zijn de vaste bedragen. Je betaalt niets extra voor de verplaatsing.
           </p>
 
           <div className="mt-8 overflow-x-auto">
             <table className="w-full min-w-[34rem] border-collapse text-left text-[15px]">
               <caption className="sr-only">
-                Tarieven van De Hondenwandelaar, exclusief reiskost
+                Tarieven van De Hondenwandelaar, zonder reiskost
               </caption>
               <thead>
                 <tr className="border-b-2 border-ink/15">
@@ -247,14 +231,6 @@ export default function Prijzen() {
                   </td>
                   <td className="py-4">per wandeling</td>
                 </tr>
-                <tr className="border-b border-ink/10">
-                  <th scope="row" className="py-4 pr-4 font-semibold text-ink">
-                    Reiskost
-                  </th>
-                  <td className="py-4 pr-4">Heen en terug</td>
-                  <td className="py-4 pr-4 font-display text-lg text-accent">€ 0,52</td>
-                  <td className="py-4">per gereden km</td>
-                </tr>
                 <tr>
                   <th scope="row" className="py-4 pr-4 font-semibold text-ink">
                     Kennismaking
@@ -268,11 +244,9 @@ export default function Prijzen() {
           </div>
 
           <p className="mt-8 max-w-2xl rounded-2xl border border-ink/12 bg-accent-soft px-6 py-5 text-[15px] leading-relaxed text-muted">
-            <strong className="text-ink">Waarom de reiskost apart staat.</strong> Ik rijd
-            naar jou toe, en die afstand verschilt per klant. Door hem los te rekenen
-            betaalt iemand om de hoek niet mee aan de kilometers van iemand aan de rand
-            van mijn werkgebied. Bij het dagpakket kom ik twee keer langs, dus daar zitten
-            twee ritten in.
+            <strong className="text-ink">Geen reiskost.</strong> Ik werk enkel binnen{" "}
+            {STRAAL_KM} km rond Dilsen-Stokkem, dus je betaalt het bedrag dat er staat,
+            waar je ook woont in mijn werkgebied.
           </p>
         </div>
       </section>
@@ -281,68 +255,21 @@ export default function Prijzen() {
       <section className="shell section">
         <h2>Wat betaal je in totaal?</h2>
         <p className="lead mt-4 max-w-2xl">
-          Hieronder staan volledige prijzen, reiskost inbegrepen, voor drie afstanden
-          binnen mijn werkgebied van 7 km rond Dilsen-Stokkem.
+          Hetzelfde bedrag voor elk adres binnen mijn werkgebied van {STRAAL_KM} km rond
+          Dilsen-Stokkem. Twee honden samen kosten {euro(tweedeHond.meerprijs)} extra per
+          wandeling.
         </p>
 
-        <div className="mt-8 overflow-x-auto">
-          <table className="w-full min-w-[38rem] border-collapse text-left text-[15px]">
-            <caption className="sr-only">
-              Totaalprijzen inclusief reiskost, per rijafstand
-            </caption>
-            <thead>
-              <tr className="border-b-2 border-ink/15">
-                <th scope="col" className="py-3 pr-4 font-bold text-ink">
-                  Afstand
-                </th>
-                <th scope="col" className="py-3 pr-4 font-bold text-ink">
-                  Reiskost per rit
-                </th>
-                <th scope="col" className="py-3 pr-4 font-bold text-ink">
-                  Wandeling, 1 hond
-                </th>
-                <th scope="col" className="py-3 pr-4 font-bold text-ink">
-                  Wandeling, 2 honden
-                </th>
-                <th scope="col" className="py-3 font-bold text-ink">
-                  Dagpakket
-                </th>
-              </tr>
-            </thead>
-            <tbody className="text-muted">
-              {AFSTANDEN.map((km) => (
-                <tr key={km} className="border-b border-ink/10 last:border-0">
-                  <th scope="row" className="py-4 pr-4 font-semibold text-ink">
-                    {km} km
-                  </th>
-                  <td className="py-4 pr-4">{euro(ritkost(km))}</td>
-                  <td className="py-4 pr-4 font-display text-lg text-ink">
-                    {euro(wandeling.prijs + reiskost(km, wandeling.ritten))}
-                  </td>
-                  <td className="py-4 pr-4">
-                    {euro(
-                      wandeling.prijs + tweedeHond.meerprijs + reiskost(km, wandeling.ritten),
-                    )}
-                  </td>
-                  <td className="py-4">
-                    {euro(dagpakket.prijs + reiskost(km, dagpakket.ritten))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <h3 className="mt-12">Twee veelvoorkomende situaties</h3>
+        <h3 className="mt-10">Twee veelvoorkomende situaties</h3>
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <div className="card p-7">
             <h4>Structureel, twee keer per week</h4>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Eén hond, een adres op 4 km. Twee wandelingen van 30 minuten per week,
-              telkens {euro(wandeling.prijs + reiskost(4, 1))} inclusief reiskost.
+              Eén hond, twee wandelingen van 30 minuten per week, telkens{" "}
+              {euro(wandeling.prijs)}.
             </p>
             <p className="mt-4 font-display text-3xl text-accent">
-              {euro(2 * (wandeling.prijs + reiskost(4, 1)))}
+              {euro(2 * wandeling.prijs)}
               <span className="ml-2 font-body text-sm font-semibold text-muted">
                 per week
               </span>
@@ -352,11 +279,11 @@ export default function Prijzen() {
           <div className="card p-7">
             <h4>Eén lange dag van huis</h4>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Eén hond, een adres op 4 km. Een dagpakket met twee bezoeken van 45
-              minuten, &apos;s ochtends en &apos;s avonds, reiskost inbegrepen.
+              Eén hond, een dagpakket met twee bezoeken van 45 minuten,
+              &apos;s ochtends en &apos;s avonds.
             </p>
             <p className="mt-4 font-display text-3xl text-accent">
-              {euro(dagpakket.prijs + reiskost(4, 2))}
+              {euro(dagpakket.prijs)}
               <span className="ml-2 font-body text-sm font-semibold text-muted">
                 voor die dag
               </span>
@@ -374,14 +301,6 @@ export default function Prijzen() {
           liever in zijn eigen omgeving houden dan in een kennel.
         </p>
       </section>
-
-      {/* ------------------------ CALCULATOR ------------------------ */}
-      <Calculator
-        id="calculator"
-        eyebrow="Zelf rekenen"
-        titel="Bereken de prijs voor jouw adres"
-        lead="Vul je adres in en je ziet meteen het totaal, reiskost inbegrepen. Je kan van daaruit ook meteen een bericht sturen."
-      />
 
       {/* --------------------- WAT ZIT ERIN --------------------- */}
       <section className="shell section">
@@ -409,10 +328,9 @@ export default function Prijzen() {
           <div>
             <h3 className="text-xl">Niet inbegrepen</h3>
             <ul className="mt-4 space-y-3 text-[15px] leading-relaxed text-muted">
-              <li>De reiskost, die komt er apart bij en hangt af van je adres</li>
               <li>Hondenoppas of verblijf, dat bied ik niet meer aan</li>
               <li>Groepswandelingen, ik wandel met hoogstens twee honden</li>
-              <li>Bezoeken buiten 7 km rond Dilsen-Stokkem</li>
+              <li>Bezoeken buiten {STRAAL_KM} km rond Dilsen-Stokkem</li>
             </ul>
           </div>
         </div>

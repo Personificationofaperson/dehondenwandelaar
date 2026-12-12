@@ -1,4 +1,5 @@
 import Poot from "./poot"
+import { STRAAL_KM } from "../lib/prijzen"
 
 // Korte regels in plaats van alinea's. Wie dit blok bekijkt wil weten of
 // zijn moment erbij zit, niet de redenering erachter lezen.
@@ -21,7 +22,6 @@ const MOMENTEN = [
   },
 ]
 
-export const STRAAL_KM = 7
 
 // De twee zones stonden eerst als aparte kaarten, allebei met dezelfde
 // straal en bijna dezelfde tekst. Dat was pure herhaling. Nu één blok met

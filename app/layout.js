@@ -27,7 +27,7 @@ export const metadata = {
     template: "%s | De Hondenwandelaar",
   },
   description:
-    "Persoonlijke hondenuitlaatservice in Dilsen-Stokkem en omgeving. Solo of in duo, nooit in groep. Verplichte kennismaking en 20+ jaar ervaring. Bereken meteen je richtprijs.",
+    "Persoonlijke hondenuitlaatservice in Dilsen-Stokkem en omgeving. Solo of in duo, nooit in groep. Verplichte kennismaking en 20+ jaar ervaring. Vaste prijs, zonder reiskost.",
   keywords: [
     "hondenuitlaatservice",
     "hond uitlaten Dilsen-Stokkem",
@@ -42,7 +42,7 @@ export const metadata = {
     siteName: "De Hondenwandelaar",
     title: "Hondenuitlaatservice Dilsen-Stokkem | De Hondenwandelaar",
     description:
-      "Persoonlijke hondenuitlaatservice in Dilsen-Stokkem. Geen massale groepen, wel rust en aandacht. Bereken meteen je richtprijs.",
+      "Persoonlijke hondenuitlaatservice in Dilsen-Stokkem. Geen massale groepen, wel rust en aandacht. Vaste prijs, zonder reiskost.",
   },
   robots: { index: true, follow: true },
   // De verificatiecode van Search Console, HTML-tag-methode. Die hoort
@@ -87,7 +87,7 @@ const jsonLd = {
       latitude: 51.0347,
       longitude: 5.7381,
     },
-    geoRadius: 7000,
+    geoRadius: 5000,
   },
   priceRange: "€€",
   hasOfferCatalog: {
@@ -97,7 +97,7 @@ const jsonLd = {
       {
         "@type": "Offer",
         itemOffered: { "@type": "Service", name: "Hondenwandeling van 30 minuten" },
-        price: "18",
+        price: "17",
         priceCurrency: "EUR",
       },
       {

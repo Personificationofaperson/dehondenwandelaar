@@ -64,10 +64,6 @@ export default function Voordelen() {
         <div className="max-w-2xl">
           <span className="eyebrow"><Poot size={13} /> Waarom bij mij</span>
           <h2 className="mt-3">Wat deze hondenuitlaatservice anders maakt</h2>
-          <p className="lead mt-4">
-            Elk detail telt wanneer het om het welzijn van jouw viervoeter gaat.
-            Dit is wat het verschil maakt:
-          </p>
         </div>
 
         {/* Zes kolommen in plaats van drie, zodat de vijf kaarten netjes

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { RINGTWICE_URL } from "../lib/prijzen"
+import { WHATSAPP_BERICHT, whatsappLink } from "../lib/prijzen"
 import { track, EVENTS } from "../lib/analytics"
 
 // De ankers staan bewust als /#... genoteerd. Het menu staat ook op
@@ -75,14 +75,14 @@ export default function Nav() {
 
           <div className="flex items-center gap-2">
             <a
-              href={RINGTWICE_URL}
+              href={whatsappLink(WHATSAPP_BERICHT)}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => track(EVENTS.CONTACT_KLIK, { plek: "nav", kanaal: "ringtwice" })}
+              onClick={() => track(EVENTS.CONTACT_KLIK, { plek: "nav", kanaal: "whatsapp" })}
               className="btn btn-primary !min-h-[2.75rem] !px-4 !text-[15px] sm:!px-5"
             >
-              <span className="sm:hidden">Kennismaking</span>
-              <span className="hidden sm:inline">Gratis kennismaking</span>
+              <span className="sm:hidden">Bericht</span>
+              <span className="hidden sm:inline">Stuur een berichtje</span>
             </a>
 
             <button
