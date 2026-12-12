@@ -1,7 +1,15 @@
 import Link from "next/link"
 import Cta from "../../components/cta"
 import Poot from "../../components/poot"
-import { DIENSTEN, HONDEN_OPTIES, STRAAL_KM, euro } from "../../lib/prijzen"
+import {
+  DIENSTEN,
+  HONDEN_OPTIES,
+  MAX_KM,
+  STRAAL_KM,
+  TOESLAG_KM,
+  TOESLAG_LAST_MINUTE,
+  euro,
+} from "../../lib/prijzen"
 
 const BASIS = "https://dehondenwandelaar.be"
 
@@ -37,7 +45,11 @@ const VRAGEN = [
   },
   {
     vraag: "Rekenen jullie reiskost aan?",
-    antwoord: `Nee. Ik werk enkel binnen ${STRAAL_KM} km rond Dilsen-Stokkem, dus de prijs is overal in mijn werkgebied dezelfde.`,
+    antwoord: `Nee, tot ${STRAAL_KM} km rond Dilsen-Stokkem staat de prijs vast, waar je ook woont. Woon je tussen ${STRAAL_KM} en ${MAX_KM} km, dan komt er een vaste toeslag van ${euro(TOESLAG_KM)} per wandeling bij.`,
+  },
+  {
+    vraag: "Kan ik last minute boeken?",
+    antwoord: `Ja, voor honden die ik al ken. Boek je minder dan 24 uur vooraf, dan komt er ${euro(TOESLAG_LAST_MINUTE)} per wandeling bij. Voor een nieuwe hond plannen we eerst de gratis kennismaking, zodat het daarna wel last minute kan.`,
   },
   {
     vraag: "Wat kost een tweede hond?",
@@ -61,9 +73,9 @@ const VRAGEN = [
       "Alles verloopt via Ring Twice. Daardoor is elke opdracht automatisch verzekerd en verloopt de betaling veilig. Geen cash, geen facturen achteraf.",
   },
   {
-    vraag: "Wat als ik net buiten je werkgebied woon?",
+    vraag: "Wat als ik buiten je werkgebied woon?",
     antwoord:
-      `Ik blijf binnen ${STRAAL_KM} km rond Dilsen-Stokkem, ook voor het dagpakket. Zit je er net buiten, stuur dan een berichtje, dan kijken we samen wat haalbaar is.`,
+      `Ik werk tot ${MAX_KM} km rond Dilsen-Stokkem. Zit je er buiten, stuur dan een berichtje, dan kijken we samen wat haalbaar is.`,
   },
 ]
 
@@ -91,7 +103,7 @@ const jsonLd = {
       areaServed: {
         "@type": "GeoCircle",
         geoMidpoint: { "@type": "GeoCoordinates", latitude: 51.0347, longitude: 5.7381 },
-        geoRadius: STRAAL_KM * 1000,
+        geoRadius: MAX_KM * 1000,
       },
       offers: [
         {
@@ -231,6 +243,26 @@ export default function Prijzen() {
                   </td>
                   <td className="py-4">per wandeling</td>
                 </tr>
+                <tr className="border-b border-ink/10">
+                  <th scope="row" className="py-4 pr-4 font-semibold text-ink">
+                    Verder dan {STRAAL_KM} km
+                  </th>
+                  <td className="py-4 pr-4">Tot {MAX_KM} km rond Dilsen</td>
+                  <td className="py-4 pr-4 font-display text-lg text-accent">
+                    + {euro(TOESLAG_KM)}
+                  </td>
+                  <td className="py-4">per wandeling of dagpakket</td>
+                </tr>
+                <tr className="border-b border-ink/10">
+                  <th scope="row" className="py-4 pr-4 font-semibold text-ink">
+                    Last minute
+                  </th>
+                  <td className="py-4 pr-4">Minder dan 24 uur vooraf</td>
+                  <td className="py-4 pr-4 font-display text-lg text-accent">
+                    + {euro(TOESLAG_LAST_MINUTE)}
+                  </td>
+                  <td className="py-4">per wandeling, enkel voor honden die ik ken</td>
+                </tr>
                 <tr>
                   <th scope="row" className="py-4 pr-4 font-semibold text-ink">
                     Kennismaking
@@ -244,9 +276,9 @@ export default function Prijzen() {
           </div>
 
           <p className="mt-8 max-w-2xl rounded-2xl border border-ink/12 bg-accent-soft px-6 py-5 text-[15px] leading-relaxed text-muted">
-            <strong className="text-ink">Geen reiskost.</strong> Ik werk enkel binnen{" "}
-            {STRAAL_KM} km rond Dilsen-Stokkem, dus je betaalt het bedrag dat er staat,
-            waar je ook woont in mijn werkgebied.
+            <strong className="text-ink">Geen reiskost tot {STRAAL_KM} km.</strong> Je
+            betaalt het bedrag dat er staat. Woon je tussen {STRAAL_KM} en {MAX_KM} km van
+            Dilsen-Stokkem, dan komt er {euro(TOESLAG_KM)} bij.
           </p>
         </div>
       </section>
@@ -255,8 +287,8 @@ export default function Prijzen() {
       <section className="shell section">
         <h2>Wat betaal je in totaal?</h2>
         <p className="lead mt-4 max-w-2xl">
-          Hetzelfde bedrag voor elk adres binnen mijn werkgebied van {STRAAL_KM} km rond
-          Dilsen-Stokkem. Twee honden samen kosten {euro(tweedeHond.meerprijs)} extra per
+          Hetzelfde bedrag voor elk adres binnen {STRAAL_KM} km rond Dilsen-Stokkem. Twee
+          honden samen kosten {euro(tweedeHond.meerprijs)} extra per
           wandeling.
         </p>
 
@@ -330,7 +362,7 @@ export default function Prijzen() {
             <ul className="mt-4 space-y-3 text-[15px] leading-relaxed text-muted">
               <li>Hondenoppas of verblijf, dat bied ik niet meer aan</li>
               <li>Groepswandelingen, ik wandel met hoogstens twee honden</li>
-              <li>Bezoeken buiten {STRAAL_KM} km rond Dilsen-Stokkem</li>
+              <li>Bezoeken buiten {MAX_KM} km rond Dilsen-Stokkem</li>
             </ul>
           </div>
         </div>

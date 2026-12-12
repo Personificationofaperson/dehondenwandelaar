@@ -7,7 +7,7 @@ import Sterren from "./sterren"
 const KPIS = [
   { cijfer: "20+", label: "jaar met honden" },
   { cijfer: "5,0", label: "uit klantreviews" },
-  { cijfer: "5 km", label: "rond Dilsen" },
+  { cijfer: "10 km", label: "rond Dilsen" },
 ]
 
 export default function Hero() {

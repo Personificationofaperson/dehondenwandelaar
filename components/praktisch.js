@@ -1,5 +1,5 @@
 import Poot from "./poot"
-import { STRAAL_KM } from "../lib/prijzen"
+import { MAX_KM, STRAAL_KM, TOESLAG_KM, euro } from "../lib/prijzen"
 
 // Korte regels in plaats van alinea's. Wie dit blok bekijkt wil weten of
 // zijn moment erbij zit, niet de redenering erachter lezen.
@@ -89,11 +89,11 @@ export default function Praktisch() {
 
             <div className="card reveal p-6">
               <p className="font-display text-2xl leading-none text-ink">
-                {STRAAL_KM} km rond Dilsen-Stokkem
+                Tot {MAX_KM} km rond Dilsen-Stokkem
               </p>
               <p className="mt-2.5 text-[15px] leading-relaxed text-muted">
-                Voor wandelingen én dagpakketten. Door lokaal te blijven gaat de tijd
-                naar je hond in plaats van naar de weg.
+                Tot {STRAAL_KM} km zonder toeslag, van {STRAAL_KM} tot {MAX_KM} km {euro(TOESLAG_KM)}
+                extra. Door lokaal te blijven gaat de tijd naar je hond in plaats van naar de weg.
               </p>
 
               <p className="mt-6 text-xs font-bold uppercase tracking-wider text-muted">

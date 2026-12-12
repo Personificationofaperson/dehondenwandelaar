@@ -53,7 +53,7 @@ export default function Footer() {
                 {TELEFOON_WEERGAVE}
               </a>
             </li>
-            <li>Werkgebied: 5 km rondom Dilsen-Stokkem</li>
+            <li>Werkgebied: tot 10 km rondom Dilsen-Stokkem</li>
             <li className="pt-2">
               <a
                 href={whatsappLink(WHATSAPP_BERICHT)}
