@@ -106,7 +106,7 @@ const jsonLd = {
           "@type": "Service",
           name: "Dagpakket, twee bezoeken van 45 minuten op één dag",
         },
-        price: "70",
+        price: "50",
         priceCurrency: "EUR",
       },
     ],
