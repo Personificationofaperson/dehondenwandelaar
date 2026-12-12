@@ -3,17 +3,20 @@
 import { RINGTWICE_URL, WHATSAPP_BERICHT, whatsappLink } from "../lib/prijzen"
 import { track, EVENTS } from "../lib/analytics"
 
-// Eén hoofdactie op de hele site: een berichtje via WhatsApp. Ring Twice blijft
-// beschikbaar als kleine tweede optie voor wie liever meteen boekt.
-export default function CtaKnoppen({ plek, className = "", licht = false }) {
+// Hoofdactie: een berichtje via WhatsApp. Tweede knop: meteen boeken via Ring Twice.
+export default function CtaKnoppen({ plek, className = "", licht = false, gecentreerd = false }) {
   return (
-    <div className={`flex flex-col gap-3 ${className}`}>
+    <div
+      className={`flex flex-col gap-3 sm:flex-row sm:items-center ${
+        gecentreerd ? "sm:justify-center" : ""
+      } ${className}`}
+    >
       <a
         href={whatsappLink(WHATSAPP_BERICHT)}
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => track(EVENTS.CONTACT_KLIK, { plek, kanaal: "whatsapp" })}
-        className="btn btn-primary sm:self-start"
+        className="btn btn-primary"
       >
         Stuur een berichtje
       </a>
@@ -22,11 +25,9 @@ export default function CtaKnoppen({ plek, className = "", licht = false }) {
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => track(EVENTS.CONTACT_KLIK, { plek, kanaal: "ringtwice" })}
-        className={`text-[15px] font-bold underline underline-offset-4 ${
-          licht ? "text-moss-text" : "text-accent"
-        }`}
+        className={`btn ${licht ? "btn-ghost-light" : "btn-outline"}`}
       >
-        Liever meteen een gratis kennismaking boeken via Ring Twice?
+        Boek via Ring Twice
       </a>
     </div>
   )

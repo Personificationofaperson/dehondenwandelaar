@@ -28,7 +28,7 @@ Ik kom vrijblijvend langs om je hond te leren kennen. Daarna beslis je pas of je
         </p>
 
         <div className="mt-9 flex justify-center">
-          <CtaKnoppen plek="cta-onderaan" licht />
+          <CtaKnoppen plek="cta-onderaan" licht gecentreerd />
         </div>
 
         <ul className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-4">
