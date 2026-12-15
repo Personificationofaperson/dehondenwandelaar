@@ -1,0 +1,218 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { supabaseBrowser } from "../../lib/supabase"
+import { useSessie } from "../../components/portaal/sessie"
+import Inlog from "../../components/portaal/inlog"
+import VragenFormulier from "../../components/portaal/vragen-formulier"
+import Kalender from "../../components/portaal/kalender"
+import { DIENSTEN_BOEKING, MIN_DAGEN_VOORAF, VERPLICHTE_VRAGEN } from "../../lib/intake-vragen"
+import { vandaag, plusDagen, mooieDatum } from "../../lib/datum"
+import { VELD, LABEL } from "../../lib/ui"
+import { REGEL_WEEK } from "../../lib/regels"
+
+const TABS = [
+  { id: "gegevens", label: "Mijn gegevens" },
+  { id: "boeken", label: "Dagen boeken" },
+  { id: "aanvragen", label: "Mijn aanvragen" },
+]
+const STATUS = {
+  wacht: { tekst: "Wacht op bevestiging", klas: "bg-accent-soft text-accent" },
+  goedgekeurd: { tekst: "Bevestigd", klas: "bg-moss-soft text-moss-deep" },
+  afgekeurd: { tekst: "Niet bevestigd", klas: "bg-sand text-muted" },
+}
+
+export default function Account() {
+  const sessie = useSessie()
+  if (sessie === undefined) return <Schil><p className="text-muted">Even laden...</p></Schil>
+  if (!sessie) {
+    return (
+      <Schil>
+        <Inlog titel="Log in op je omgeving" intro="Hier vind je je gegevens en kan je dagen aanvragen voor de uitlaatservice." terugNaar="/account" />
+      </Schil>
+    )
+  }
+  return <Schil><Omgeving sessie={sessie} /></Schil>
+}
+
+function Schil({ children }) {
+  return (
+    <div className="full-bleed bg-sand">
+      <div className="shell section pt-32 sm:pt-36">{children}</div>
+    </div>
+  )
+}
+
+function Omgeving({ sessie }) {
+  const sb = supabaseBrowser()
+  const [tab, setTab] = useState("gegevens")
+  const [klant, setKlant] = useState(undefined)
+  const [waarden, setWaarden] = useState({})
+  const [origineel, setOrigineel] = useState({})
+  const [door, setDoor] = useState({})
+  const [aanvragen, setAanvragen] = useState([])
+  const [opgeslagen, setOpgeslagen] = useState("")
+
+  const laad = useCallback(async () => {
+    const [k, a, r] = await Promise.all([
+      sb.from("clients").select("*").eq("id", sessie.user.id).maybeSingle(),
+      sb.from("intake_answers").select("*"),
+      sb.from("booking_requests").select("*").order("dag", { ascending: false }),
+    ])
+    setKlant(k.data || null)
+    const w = {}, d = {}
+    ;(a.data || []).forEach((x) => { w[x.vraag_key] = x.antwoord; d[x.vraag_key] = x.ingevuld_door })
+    setWaarden(w); setOrigineel(w); setDoor(d)
+    setAanvragen(r.data || [])
+  }, [sb, sessie.user.id])
+  useEffect(() => { laad() }, [laad])
+
+  const open = VERPLICHTE_VRAGEN.filter((v) => !(waarden[v.key] || "").trim()).length
+
+  async function bewaar() {
+    const rijen = Object.keys(waarden)
+      .filter((k) => (waarden[k] ?? "") !== (origineel[k] ?? ""))
+      .map((k) => ({ client_id: sessie.user.id, vraag_key: k, antwoord: waarden[k].trim(), ingevuld_door: "klant", updated_at: new Date().toISOString() }))
+    if (!rijen.length) { setOpgeslagen("Er zijn geen wijzigingen."); return }
+    const { error } = await sb.from("intake_answers").upsert(rijen)
+    setOpgeslagen(error ? "Opslaan is niet gelukt. Probeer het zo opnieuw." : "Bedankt, je gegevens zijn opgeslagen.")
+    if (!error) laad()
+  }
+
+  if (klant === undefined) return <p className="text-muted">Even laden...</p>
+  if (klant === null) {
+    return (
+      <div className="mx-auto max-w-md">
+        <h1>Geen account gevonden</h1>
+        <p className="lead mt-4">Dit e-mailadres is niet gekoppeld aan een klantaccount. Neem even contact op, dan los ik het op.</p>
+        <button className="btn btn-outline mt-6" onClick={() => sb.auth.signOut()}>Uitloggen</button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="eyebrow">Persoonlijke omgeving</span>
+          <h1 className="mt-2">Hoi {klant.naam.split(" ")[0]}</h1>
+        </div>
+        <button className="btn btn-outline !py-2" onClick={() => sb.auth.signOut()}>Uitloggen</button>
+      </div>
+
+      <div role="tablist" className="mt-8 flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`rounded-pill px-5 py-2.5 text-sm font-bold transition ${tab === t.id ? "bg-moss text-white shadow-soft" : "bg-white text-muted hover:text-ink"}`}
+          >
+            {t.label}
+            {t.id === "gegevens" && open > 0 && <span className="ml-2 rounded-pill bg-accent px-2 py-0.5 text-xs text-white">{open}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-6">
+        {tab === "gegevens" && (
+          <div className="space-y-6">
+            <p className="lead">
+              {open > 0
+                ? `Wat we tijdens de kennismaking bespraken, staat al voor je ingevuld. Kijk even na of het klopt en vul de ${open} open vraag${open === 1 ? "" : "en"} aan.`
+                : "Alles is ingevuld. Kijk gerust nog eens na of alles klopt."}
+            </p>
+            <VragenFormulier values={waarden} door={door} markeerLeeg onChange={(k, v) => { setOpgeslagen(""); setWaarden((w) => ({ ...w, [k]: v })) }} />
+            <div className="flex flex-wrap items-center gap-4">
+              <button className="btn btn-primary" onClick={bewaar}>Gegevens opslaan</button>
+              {opgeslagen && <p role="status" className="text-sm font-semibold text-moss-deep">{opgeslagen}</p>}
+            </div>
+          </div>
+        )}
+        {tab === "boeken" && <Boeken sessie={sessie} onKlaar={() => { laad(); setTab("aanvragen") }} />}
+        {tab === "aanvragen" && (
+          <div className="space-y-3">
+            {aanvragen.length === 0 && <p className="lead">Je hebt nog geen dagen aangevraagd.</p>}
+            {aanvragen.map((a) => (
+              <div key={a.id} className="card flex flex-wrap items-center justify-between gap-3 p-5">
+                <div>
+                  <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}</p>
+                  <p className="text-sm text-muted">{DIENSTEN_BOEKING.find((d) => d.id === a.dienst)?.label}</p>
+                </div>
+                <span className={`rounded-pill px-3.5 py-1.5 text-sm font-bold ${STATUS[a.status].klas}`}>{STATUS[a.status].tekst}</span>
+              </div>
+            ))}
+            <p className="pt-2 text-sm text-muted">{REGEL_WEEK}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Boeken({ sessie, onKlaar }) {
+  const vroegst = useMemo(() => plusDagen(vandaag(), MIN_DAGEN_VOORAF), [])
+  const [maand, setMaand] = useState(vroegst.slice(0, 7))
+  const [bezet, setBezet] = useState(new Set())
+  const [gekozen, setGekozen] = useState(new Set())
+  const [dienst, setDienst] = useState("wandeling")
+  const [opmerking, setOpmerking] = useState("")
+  const [fout, setFout] = useState("")
+  const [bezig, setBezig] = useState(false)
+
+  useEffect(() => {
+    let weg = false
+    fetch(`/api/beschikbaarheid?maand=${maand}`, { headers: { Authorization: `Bearer ${sessie.access_token}` } })
+      .then((r) => r.json()).then((j) => { if (!weg) setBezet(new Set(j.bezet || [])) }).catch(() => {})
+    return () => { weg = true }
+  }, [maand, sessie.access_token])
+
+  const toggle = (d) => setGekozen((g) => { const n = new Set(g); n.has(d) ? n.delete(d) : n.add(d); return n })
+
+  async function verstuur() {
+    setFout(""); setBezig(true)
+    const res = await fetch("/api/boeking", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sessie.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ dagen: [...gekozen], dienst, opmerking }),
+    })
+    const j = await res.json()
+    setBezig(false)
+    if (!res.ok) { setFout(j.fout || "Versturen is niet gelukt."); return }
+    onKlaar()
+  }
+
+  const lijst = [...gekozen].sort()
+  return (
+    <div className="space-y-6">
+      <div className="card border border-accent-line bg-accent-soft p-5">
+        <p className="font-semibold text-ink">{REGEL_WEEK}</p>
+        <p className="mt-1 text-sm text-muted">Je kan dus vanaf {mooieDatum(vroegst)} kiezen.</p>
+      </div>
+      <Kalender maand={maand} onMaand={setMaand} bezet={bezet} gekozen={gekozen} onToggle={toggle} vroegst={vroegst} />
+      <div className="card space-y-5 p-6">
+        <div>
+          <label htmlFor="dienst" className={LABEL}>Wat wil je boeken?</label>
+          <select id="dienst" value={dienst} onChange={(e) => setDienst(e.target.value)} className={VELD}>
+            {DIENSTEN_BOEKING.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="opm" className={LABEL}>Opmerking (optioneel)</label>
+          <textarea id="opm" rows={2} value={opmerking} onChange={(e) => setOpmerking(e.target.value)} className={VELD} />
+        </div>
+        {lijst.length > 0 && (
+          <p className="text-sm text-muted">Gekozen: <span className="font-semibold text-ink">{lijst.map((d) => mooieDatum(d)).join(", ")}</span></p>
+        )}
+        <div className="rounded-2xl bg-accent-soft p-4 text-sm font-semibold text-ink">
+          Let op: je aanvraag moet nog bevestigd worden door Kimberly. Je krijgt een mail zodra ik gereageerd heb.
+        </div>
+        {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
+        <button className="btn btn-primary" disabled={!gekozen.size || bezig} onClick={verstuur}>
+          {bezig ? "Even geduld..." : `Aanvraag versturen${gekozen.size ? ` (${gekozen.size})` : ""}`}
+        </button>
+      </div>
+    </div>
+  )
+}

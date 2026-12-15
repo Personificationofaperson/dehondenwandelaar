@@ -7,9 +7,11 @@
   },
   "dependencies": {
     "@iconify/react": "^6.0.2",
+    "@supabase/supabase-js": "^2.120.1",
     "@tailwindcss/postcss": "^4.3.1",
     "autoprefixer": "^10.5.0",
     "axios": "^1.18.1",
+    "google-auth-library": "^11.4.1",
     "iconify-icon": "^3.0.2",
     "next": "^16.2.9",
     "postcss": "^8.5.15",

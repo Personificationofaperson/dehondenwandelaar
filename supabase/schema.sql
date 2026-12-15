@@ -1,0 +1,50 @@
+-- Klantenportaal De Hondenwandelaar.
+-- Plak dit hele bestand in Supabase, onder SQL Editor, en klik op Run.
+
+create table if not exists clients (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text unique not null,
+  naam text not null,
+  telefoon text,
+  uitgenodigd_op timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists intake_answers (
+  client_id uuid not null references clients(id) on delete cascade,
+  vraag_key text not null,
+  antwoord text not null default '',
+  ingevuld_door text not null default 'kimberly' check (ingevuld_door in ('kimberly','klant')),
+  updated_at timestamptz not null default now(),
+  primary key (client_id, vraag_key)
+);
+
+create table if not exists booking_requests (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references clients(id) on delete cascade,
+  dag date not null,
+  dienst text not null check (dienst in ('wandeling','dagpakket')),
+  opmerking text,
+  status text not null default 'wacht' check (status in ('wacht','goedgekeurd','afgekeurd')),
+  calendar_event_id text,
+  created_at timestamptz not null default now(),
+  beslist_op timestamptz
+);
+create index if not exists booking_requests_dag_idx on booking_requests(dag);
+
+alter table clients enable row level security;
+alter table intake_answers enable row level security;
+alter table booking_requests enable row level security;
+
+-- Een klant ziet en wijzigt enkel de eigen gegevens.
+create policy "klant leest eigen profiel" on clients for select using (id = auth.uid());
+create policy "klant wijzigt eigen profiel" on clients for update using (id = auth.uid()) with check (id = auth.uid());
+
+create policy "klant leest eigen antwoorden" on intake_answers for select using (client_id = auth.uid());
+create policy "klant voegt eigen antwoorden toe" on intake_answers for insert
+  with check (client_id = auth.uid() and ingevuld_door = 'klant');
+create policy "klant wijzigt eigen antwoorden" on intake_answers for update
+  using (client_id = auth.uid()) with check (client_id = auth.uid() and ingevuld_door = 'klant');
+
+-- Aanvragen aanmaken gebeurt enkel via de site (die controleert de regel van een week vooraf).
+create policy "klant leest eigen aanvragen" on booking_requests for select using (client_id = auth.uid());
