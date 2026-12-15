@@ -26,8 +26,11 @@ export async function POST(request) {
     email: adres,
     options: { redirectTo: `${origin}${pad}` },
   })
-  const link = data?.properties?.action_link
-  if (error || !link) return NextResponse.json({ ok: true })
+  const token = data?.properties?.hashed_token
+  if (error || !token) return NextResponse.json({ ok: true })
+  // Korte link op onze eigen website, de bevestiging gebeurt op de pagina zelf.
+  const v = data.properties.verification_type === "signup" ? "s" : "m"
+  const link = `${origin}/inloggen?t=${token}&v=${v}&n=${pad === "/beheer" ? "beheer" : "account"}`
 
   await stuurMail({
     aan: adres,
