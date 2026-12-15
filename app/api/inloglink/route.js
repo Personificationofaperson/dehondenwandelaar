@@ -4,7 +4,7 @@ import { stuurMail } from "../../../lib/mail"
 
 // Stuurt een inloglink via onze eigen mail. Altijd hetzelfde antwoord, zodat niemand kan nagaan wie klant is.
 export async function POST(request) {
-  const { email, terugNaar } = await request.json().catch(() => ({}))
+  const { email, terugNaar, doel } = await request.json().catch(() => ({}))
   const adres = String(email || "").trim().toLowerCase()
   const pad = terugNaar === "/beheer" ? "/beheer" : "/account"
   if (!adres) return NextResponse.json({ ok: true })
@@ -34,8 +34,10 @@ export async function POST(request) {
 
   await stuurMail({
     aan: adres,
-    onderwerp: "Je inloglink voor De Hondenwandelaar",
-    tekst: `Hoi,\n\nMet deze link log je in op je persoonlijke omgeving:\n\n${link}\n\nDe link werkt één keer en is een uur geldig. Heb je geen inlog aangevraagd? Dan mag je deze mail negeren.\n\nDe Hondenwandelaar`,
+    onderwerp: doel === "eerste" ? "Activeer je account bij De Hondenwandelaar" : "Kies een nieuw wachtwoord voor De Hondenwandelaar",
+    tekst: doel === "eerste"
+      ? `Hoi,\n\nLeuk dat we hebben kennisgemaakt! Met deze knop activeer je je account en kies je je wachtwoord:\n\nActiveer je account: ${link}\n\nDe link werkt één keer en is een uur geldig. Heb je dit niet aangevraagd? Dan mag je deze mail negeren.\n\nKimberly\nDe Hondenwandelaar`
+      : `Hoi,\n\nMet deze knop kies je een nieuw wachtwoord:\n\nKies een nieuw wachtwoord: ${link}\n\nDe link werkt één keer en is een uur geldig. Heb je dit niet aangevraagd? Dan mag je deze mail negeren.\n\nDe Hondenwandelaar`,
   })
   return NextResponse.json({ ok: true })
 }
