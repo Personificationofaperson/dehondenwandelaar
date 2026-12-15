@@ -47,6 +47,19 @@ export default function Inlog({ titel, intro, terugNaar }) {
       <span className="eyebrow"><Poot size={13} /> Persoonlijke omgeving</span>
       <h1 className="mt-3">{kop}</h1>
       <p className="lead mt-4">{uitleg}</p>
+      {status !== "verstuurd" && status !== "ongekoppeld" && (
+        <div role="tablist" className="mt-8 grid grid-cols-2 gap-1 rounded-pill bg-white p-1 shadow-soft">
+          {[["inloggen", "Ik heb al een account"], ["eerste", "Ik ben nieuw"]].map(([m, label]) => {
+            const actief = m === "eerste" ? eerste : modus !== "eerste"
+            return (
+              <button key={m} type="button" role="tab" aria-selected={actief} onClick={() => kies(m)}
+                className={`rounded-pill px-3 py-2.5 text-sm font-bold transition ${actief ? "bg-accent text-white" : "text-muted hover:text-ink"}`}>
+                {label}
+              </button>
+            )
+          })}
+        </div>
+      )}
       {status === "ongekoppeld" ? (
         <div className="card mt-8 p-6">
           <p className="font-semibold text-ink">Inloggen is nog niet actief</p>
@@ -63,7 +76,7 @@ export default function Inlog({ titel, intro, terugNaar }) {
           <button type="button" className="btn btn-outline" onClick={() => kies("inloggen")}>Terug naar inloggen</button>
         </div>
       ) : modus === "inloggen" ? (
-        <form onSubmit={inloggen} className="card mt-8 space-y-4 p-6">
+        <form onSubmit={inloggen} className="card mt-4 space-y-4 p-6">
           <div>
             <label htmlFor="email" className={LABEL}>E-mailadres</label>
             <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={VELD} />
@@ -74,13 +87,10 @@ export default function Inlog({ titel, intro, terugNaar }) {
           </div>
           {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
           <button type="submit" disabled={status === "bezig"} className="btn btn-primary w-full">{status === "bezig" ? "Even geduld..." : "Inloggen"}</button>
-          <div className="flex flex-col gap-2 border-t border-accent-line pt-4 text-sm">
-            <button type="button" className="text-left font-semibold text-accent underline" onClick={() => kies("eerste")}>Eerste keer? Activeer je account</button>
-            <button type="button" className="text-left font-semibold text-accent underline" onClick={() => kies("vergeten")}>Wachtwoord vergeten?</button>
-          </div>
+          <button type="button" className="text-left text-sm font-semibold text-accent underline" onClick={() => kies("vergeten")}>Wachtwoord vergeten?</button>
         </form>
       ) : (
-        <form onSubmit={stuurLink} className="card mt-8 space-y-4 p-6">
+        <form onSubmit={stuurLink} className="card mt-4 space-y-4 p-6">
           <div>
             <label htmlFor="email" className={LABEL}>E-mailadres</label>
             <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={VELD} />
@@ -88,7 +98,7 @@ export default function Inlog({ titel, intro, terugNaar }) {
           <button type="submit" disabled={status === "bezig"} className="btn btn-primary w-full">
             {status === "bezig" ? "Even geduld..." : eerste ? "Stuur me de activatielink" : "Stuur me een link"}
           </button>
-          <button type="button" className="text-left text-sm font-semibold text-accent underline" onClick={() => kies("inloggen")}>Terug naar inloggen</button>
+          {!eerste && <button type="button" className="text-left text-sm font-semibold text-accent underline" onClick={() => kies("inloggen")}>Terug naar inloggen</button>}
         </form>
       )}
     </div>
