@@ -12,7 +12,7 @@ function Inhoud() {
 export default function Pagina() {
   return (
     <div className="full-bleed bg-sand">
-      <div className="shell section !pb-10 pt-20 sm:pt-28 lg:pt-32">
+      <div className="shell section !pb-10 pt-28 sm:pt-32 lg:pt-36">
         <Suspense fallback={null}><Inhoud /></Suspense>
       </div>
     </div>

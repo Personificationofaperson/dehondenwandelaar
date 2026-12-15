@@ -14,7 +14,7 @@ export default function Beheer() {
   const sessie = useSessie()
   return (
     <div className="full-bleed bg-sand">
-      <div className="shell section !pb-10 pt-20 sm:pt-28 lg:pt-32">
+      <div className="shell section !pb-10 pt-28 sm:pt-32 lg:pt-36">
         {sessie === undefined ? <p className="text-muted">Even laden...</p>
           : !sessie ? <Inlog titel="Beheer" intro="Log in met je eigen e-mailadres." terugNaar="/beheer" />
           : <Paneel sessie={sessie} />}
