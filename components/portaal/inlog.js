@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { supabaseBrowser } from "../../lib/supabase"
+import { supabaseBrowser, portaalGekoppeld } from "../../lib/supabase"
 import { VELD, LABEL } from "../../lib/ui"
 import Poot from "../poot"
 
@@ -11,6 +11,7 @@ export default function Inlog({ titel, intro, terugNaar }) {
 
   async function verstuur(e) {
     e.preventDefault()
+    if (!portaalGekoppeld) { setStatus("ongekoppeld"); return }
     setStatus("bezig")
     // Altijd dezelfde melding, zodat niemand kan nagaan wie er klant is.
     await supabaseBrowser().auth.signInWithOtp({
@@ -25,7 +26,12 @@ export default function Inlog({ titel, intro, terugNaar }) {
       <span className="eyebrow"><Poot size={13} /> Persoonlijke omgeving</span>
       <h1 className="mt-3">{titel}</h1>
       <p className="lead mt-4">{intro}</p>
-      {status === "verstuurd" ? (
+      {status === "ongekoppeld" ? (
+        <div className="card mt-8 p-6">
+          <p className="font-semibold text-ink">Inloggen is nog niet actief</p>
+          <p className="mt-2 text-muted">De koppeling met de database is nog niet gemaakt. Zodra dat gebeurd is, kan je hier inloggen.</p>
+        </div>
+      ) : status === "verstuurd" ? (
         <div className="card mt-8 p-6">
           <p className="font-semibold text-ink">Check je mailbox</p>
           <p className="mt-2 text-muted">
