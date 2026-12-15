@@ -48,3 +48,10 @@ create policy "klant wijzigt eigen antwoorden" on intake_answers for update
 
 -- Aanvragen aanmaken gebeurt enkel via de site (die controleert de regel van een week vooraf).
 create policy "klant leest eigen aanvragen" on booking_requests for select using (client_id = auth.uid());
+
+-- Rechten: de site (server) mag alles, een ingelogde klant enkel wat hierboven door de regels wordt toegelaten.
+grant usage on schema public to authenticated, service_role;
+grant all on clients, intake_answers, booking_requests to service_role;
+grant select, update on clients to authenticated;
+grant select, insert, update on intake_answers to authenticated;
+grant select on booking_requests to authenticated;
