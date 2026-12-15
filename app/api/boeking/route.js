@@ -28,7 +28,7 @@ export async function POST(request) {
     .insert(uniek.map((dag) => ({ client_id: user.id, dag, dienst, opmerking: opmerking?.slice(0, 500) || null }))).select()
   if (error) return NextResponse.json({ fout: error.message }, { status: 500 })
 
-  const site = process.env.SITE_URL || "https://dehondenwandelaar.be"
+  const site = request.headers.get("origin") || process.env.SITE_URL || "https://dehondenwandelaar.be"
   const dienstNaam = DIENSTEN_BOEKING.find((d) => d.id === dienst).label
   await stuurMail({
     aan: process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL,
