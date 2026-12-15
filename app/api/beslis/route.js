@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { supabaseAdmin, geldigBeslisToken, eisAdmin } from "../../../lib/server"
+import { beslissingMail } from "../../../lib/mail-teksten"
 import { stuurMail } from "../../../lib/mail"
 import { maakAgendaItem } from "../../../lib/google"
 import { DIENSTEN_BOEKING } from "../../../lib/intake-vragen"
@@ -43,13 +44,6 @@ export async function POST(request) {
 
   const datum = new Date(`${r.dag}T12:00:00Z`).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Brussels" })
   const naam = r.clients.naam.split(" ")[0]
-  await stuurMail({
-    aan: r.clients.email,
-    onderwerp: actie === "goed" ? `Bevestigd: ${datum}` : `Je aanvraag voor ${datum}`,
-    tekst:
-      actie === "goed"
-        ? `Hoi ${naam},\n\nGoed nieuws, ik heb je aanvraag voor ${datum} bevestigd (${dienstNaam}).\n\nTot dan!\nKimberly\nDe Hondenwandelaar`
-        : `Hoi ${naam},\n\nHelaas lukt het niet om je aanvraag voor ${datum} te bevestigen. Kies gerust een andere dag in je persoonlijke omgeving, of laat het me weten, dan zoeken we samen iets.\n\nKimberly\nDe Hondenwandelaar`,
-  })
+  await stuurMail({ aan: r.clients.email, ...beslissingMail({ goed: actie === "goed", naam, datum, dienstNaam }) })
   return NextResponse.json({ ok: true, status: actie === "goed" ? "goedgekeurd" : "afgekeurd", agenda: Boolean(eventId) })
 }

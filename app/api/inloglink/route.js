@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { supabaseAdmin, adminAdressen } from "../../../lib/server"
+import { activatieMail, wachtwoordVergetenMail } from "../../../lib/mail-teksten"
 import { stuurMail } from "../../../lib/mail"
 
 // Stuurt een inloglink via onze eigen mail. Altijd hetzelfde antwoord, zodat niemand kan nagaan wie klant is.
@@ -31,12 +32,6 @@ export async function POST(request) {
   const v = data.properties.verification_type === "signup" ? "s" : "m"
   const link = `${origin}/inloggen/${pad === "/beheer" ? "b" : "a"}${v}${token}`
 
-  await stuurMail({
-    aan: adres,
-    onderwerp: doel === "eerste" ? "Activeer je account bij De Hondenwandelaar" : "Kies een nieuw wachtwoord voor De Hondenwandelaar",
-    tekst: doel === "eerste"
-      ? `Hoi,\n\nLeuk dat we hebben kennisgemaakt! Met deze knop activeer je je account en kies je je wachtwoord:\n\nActiveer je account: ${link}\n\nDe link werkt één keer en is een uur geldig. Heb je dit niet aangevraagd? Dan mag je deze mail negeren.\n\nKimberly\nDe Hondenwandelaar`
-      : `Hoi,\n\nMet deze knop kies je een nieuw wachtwoord:\n\nKies een nieuw wachtwoord: ${link}\n\nDe link werkt één keer en is een uur geldig. Heb je dit niet aangevraagd? Dan mag je deze mail negeren.\n\nDe Hondenwandelaar`,
-  })
+  await stuurMail({ aan: adres, ...(doel === "eerste" ? activatieMail({ link }) : wachtwoordVergetenMail({ link })) })
   return NextResponse.json({ ok: true })
 }

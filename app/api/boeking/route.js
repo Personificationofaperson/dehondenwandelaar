@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { gebruikVanRequest, supabaseAdmin, vandaagBE, plusDagen, beslisToken, adminAdressen } from "../../../lib/server"
+import { nieuweAanvraagMail } from "../../../lib/mail-teksten"
 import { stuurMail } from "../../../lib/mail"
 import { bezetteDagen } from "../../../lib/google"
 import { MIN_DAGEN_VOORAF, DIENSTEN_BOEKING } from "../../../lib/intake-vragen"
@@ -32,10 +33,10 @@ export async function POST(request) {
   const dienstNaam = DIENSTEN_BOEKING.find((d) => d.id === dienst).label
   await stuurMail({
     aan: adminAdressen(),
-    onderwerp: `Nieuwe aanvraag van ${klant.naam}`,
-    tekst: `${klant.naam} vraagt ${rijen.length === 1 ? "een dag" : `${rijen.length} dagen`} aan (${dienstNaam}).${opmerking ? `\n\nOpmerking: ${opmerking}` : ""}\n\n${rijen
-      .map((r) => `${r.dag}: ${site}/beslis/${r.id}?t=${beslisToken(r.id)}`)
-      .join("\n")}\n\nOpen een link om goed te keuren of af te keuren.`,
+    ...nieuweAanvraagMail({
+      klantNaam: klant.naam, dienstNaam, opmerking,
+      dagen: rijen.map((r) => ({ dag: r.dag, link: `${site}/beslis/${r.id}?t=${beslisToken(r.id)}` })),
+    }),
   })
   return NextResponse.json({ ok: true, aantal: rijen.length })
 }
