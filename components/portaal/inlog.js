@@ -48,7 +48,7 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
       <div>
         <span className="eyebrow"><Poot size={13} /> Persoonlijke omgeving</span>
         <h1 className="mt-2 sm:mt-3">{kop}</h1>
-        <p className="lead mt-2 text-base sm:mt-4">{uitleg}</p>
+        <p className={`lead mt-2 text-base sm:mt-4 ${modus === "inloggen" ? "hidden sm:block" : ""}`}>{uitleg}</p>
       </div>
       <div>
       {status === "ongekoppeld" ? (
