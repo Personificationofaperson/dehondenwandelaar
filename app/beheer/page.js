@@ -1,5 +1,6 @@
 "use client"
 
+import WachtwoordKaart from "../../components/portaal/wachtwoord"
 import { useCallback, useEffect, useState } from "react"
 import { supabaseBrowser } from "../../lib/supabase"
 import { useSessie } from "../../components/portaal/sessie"
@@ -110,6 +111,8 @@ function Paneel({ sessie }) {
           })}
         </div>
       </section>
+
+      <WachtwoordKaart />
     </div>
   )
 }

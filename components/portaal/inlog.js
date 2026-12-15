@@ -7,7 +7,18 @@ import Poot from "../poot"
 
 export default function Inlog({ titel, intro, terugNaar }) {
   const [email, setEmail] = useState("")
+  const [wachtwoord, setWachtwoord] = useState("")
   const [status, setStatus] = useState("idle")
+  const [fout, setFout] = useState("")
+
+  async function metWachtwoord(e) {
+    e.preventDefault()
+    if (!portaalGekoppeld) { setStatus("ongekoppeld"); return }
+    setStatus("bezig"); setFout("")
+    const { error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim().toLowerCase(), password: wachtwoord })
+    if (error) { setStatus("idle"); setFout("Dat klopt niet. Vraag gerust een inloglink aan, dan kom je er ook in."); return }
+    window.location.reload()
+  }
 
   async function verstuur(e) {
     e.preventDefault()
@@ -40,15 +51,20 @@ export default function Inlog({ titel, intro, terugNaar }) {
           </p>
         </div>
       ) : (
-        <form onSubmit={verstuur} className="card mt-8 space-y-4 p-6">
+        <form onSubmit={wachtwoord ? metWachtwoord : verstuur} className="card mt-8 space-y-4 p-6">
           <div>
             <label htmlFor="email" className={LABEL}>E-mailadres</label>
             <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={VELD} />
           </div>
+          <div>
+            <label htmlFor="ww" className={LABEL}>Wachtwoord (alleen als je er een hebt ingesteld)</label>
+            <input id="ww" type="password" autoComplete="current-password" value={wachtwoord} onChange={(e) => setWachtwoord(e.target.value)} className={VELD} />
+          </div>
+          {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
           <button type="submit" disabled={status === "bezig"} className="btn btn-primary w-full">
-            {status === "bezig" ? "Even geduld..." : "Stuur me een inloglink"}
+            {status === "bezig" ? "Even geduld..." : wachtwoord ? "Inloggen" : "Stuur me een inloglink"}
           </button>
-          <p className="text-sm text-muted">Een wachtwoord is niet nodig.</p>
+          <p className="text-sm text-muted">Geen wachtwoord? Laat het veld leeg, dan krijg je een inloglink. Ingelogd blijf je op dit toestel tot je zelf uitlogt.</p>
         </form>
       )}
     </div>

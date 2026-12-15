@@ -5,6 +5,7 @@ import { supabaseBrowser } from "../../lib/supabase"
 import { useSessie } from "../../components/portaal/sessie"
 import Inlog from "../../components/portaal/inlog"
 import VragenFormulier from "../../components/portaal/vragen-formulier"
+import WachtwoordKaart from "../../components/portaal/wachtwoord"
 import Kalender from "../../components/portaal/kalender"
 import { DIENSTEN_BOEKING, MIN_DAGEN_VOORAF, VERPLICHTE_VRAGEN } from "../../lib/intake-vragen"
 import { vandaag, plusDagen, mooieDatum } from "../../lib/datum"
@@ -128,6 +129,7 @@ function Omgeving({ sessie }) {
               <button className="btn btn-primary" onClick={bewaar}>Gegevens opslaan</button>
               {opgeslagen && <p role="status" className="text-sm font-semibold text-moss-deep">{opgeslagen}</p>}
             </div>
+            <WachtwoordKaart />
           </div>
         )}
         {tab === "boeken" && <Boeken sessie={sessie} onKlaar={() => { laad(); setTab("aanvragen") }} />}
