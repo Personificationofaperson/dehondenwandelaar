@@ -1,16 +1,17 @@
 "use client"
 
 import { Suspense, useState } from "react"
-import { useSearchParams } from "next/navigation"
-import { supabaseBrowser } from "../../lib/supabase"
-import Poot from "../../components/poot"
+import { useParams } from "next/navigation"
+import { supabaseBrowser } from "../../../lib/supabase"
+import Poot from "../../../components/poot"
 
 function Inhoud() {
-  const q = useSearchParams()
+  const { code } = useParams()
   const [status, setStatus] = useState("idle")
-  const t = q.get("t")
-  const v = q.get("v") === "s" ? "signup" : "magiclink"
-  const naar = q.get("n") === "beheer" ? "/beheer" : "/account"
+  const c = String(code || "")
+  const t = c.slice(2)
+  const v = c[1] === "s" ? "signup" : "magiclink"
+  const naar = c[0] === "b" ? "/beheer" : "/account"
 
   async function inloggen() {
     setStatus("bezig")

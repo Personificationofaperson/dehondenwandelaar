@@ -30,7 +30,7 @@ export async function POST(request) {
   if (error || !token) return NextResponse.json({ ok: true })
   // Korte link op onze eigen website, de bevestiging gebeurt op de pagina zelf.
   const v = data.properties.verification_type === "signup" ? "s" : "m"
-  const link = `${origin}/inloggen?t=${token}&v=${v}&n=${pad === "/beheer" ? "beheer" : "account"}`
+  const link = `${origin}/inloggen/${pad === "/beheer" ? "b" : "a"}${v}${token}`
 
   await stuurMail({
     aan: adres,
