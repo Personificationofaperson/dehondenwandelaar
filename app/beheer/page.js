@@ -112,7 +112,7 @@ function Paneel({ sessie }) {
         </div>
       </section>
 
-      <WachtwoordKaart />
+      <WachtwoordKaart gebruiker={sessie.user} />
     </div>
   )
 }

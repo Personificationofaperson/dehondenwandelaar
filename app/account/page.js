@@ -119,6 +119,7 @@ function Omgeving({ sessie }) {
       <div className="mt-6">
         {tab === "gegevens" && (
           <div className="space-y-6">
+            {!sessie.user.user_metadata?.ww && <WachtwoordKaart gebruiker={sessie.user} />}
             <p className="lead">
               {open > 0
                 ? `Wat we tijdens de kennismaking bespraken, staat al voor je ingevuld. Kijk even na of het klopt en vul de ${open} open vraag${open === 1 ? "" : "en"} aan.`
@@ -129,7 +130,7 @@ function Omgeving({ sessie }) {
               <button className="btn btn-primary" onClick={bewaar}>Gegevens opslaan</button>
               {opgeslagen && <p role="status" className="text-sm font-semibold text-moss-deep">{opgeslagen}</p>}
             </div>
-            <WachtwoordKaart />
+            {sessie.user.user_metadata?.ww && <WachtwoordKaart gebruiker={sessie.user} />}
           </div>
         )}
         {tab === "boeken" && <Boeken sessie={sessie} onKlaar={() => { laad(); setTab("aanvragen") }} />}

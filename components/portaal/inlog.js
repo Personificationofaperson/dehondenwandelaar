@@ -57,14 +57,14 @@ export default function Inlog({ titel, intro, terugNaar }) {
             <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={VELD} />
           </div>
           <div>
-            <label htmlFor="ww" className={LABEL}>Wachtwoord (alleen als je er een hebt ingesteld)</label>
+            <label htmlFor="ww" className={LABEL}>Wachtwoord</label>
             <input id="ww" type="password" autoComplete="current-password" value={wachtwoord} onChange={(e) => setWachtwoord(e.target.value)} className={VELD} />
           </div>
           {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
           <button type="submit" disabled={status === "bezig"} className="btn btn-primary w-full">
             {status === "bezig" ? "Even geduld..." : wachtwoord ? "Inloggen" : "Stuur me een inloglink"}
           </button>
-          <p className="text-sm text-muted">Geen wachtwoord? Laat het veld leeg, dan krijg je een inloglink. Ingelogd blijf je op dit toestel tot je zelf uitlogt.</p>
+          <p className="text-sm text-muted">Eerste keer of wachtwoord vergeten? Laat het wachtwoordveld leeg en klik op de knop, dan krijg je een inloglink. Ingelogd blijf je op dit toestel tot je zelf uitlogt.</p>
         </form>
       )}
     </div>
