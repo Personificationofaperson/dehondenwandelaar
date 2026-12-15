@@ -40,21 +40,24 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
   const activeren = modus === "activeren"
   const kop = modus === "inloggen" ? titel : activeren ? "Account activeren" : "Wachtwoord vergeten"
   const uitleg = modus === "inloggen" ? intro
-    : activeren ? "Heb ik na onze kennismaking een account voor je aangemaakt? Vul dan je e-mailadres in. Je krijgt een mail met een knop om je account te activeren en je wachtwoord te kiezen."
+    : activeren ? "Heb ik na onze kennismaking een account voor je aangemaakt? Vul je e-mailadres in, dan krijg je een mail om je account te activeren en je wachtwoord te kiezen."
     : "Vul je e-mailadres in, dan krijg je een mail met een knop om een nieuw wachtwoord te kiezen."
 
   return (
-    <div className="mx-auto max-w-md">
-      <span className="eyebrow"><Poot size={13} /> Persoonlijke omgeving</span>
-      <h1 className="mt-3">{kop}</h1>
-      <p className="lead mt-4">{uitleg}</p>
+    <div className="mx-auto max-w-md lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-center lg:gap-16">
+      <div>
+        <span className="eyebrow"><Poot size={13} /> Persoonlijke omgeving</span>
+        <h1 className="mt-2 sm:mt-3">{kop}</h1>
+        <p className="lead mt-2 text-base sm:mt-4">{uitleg}</p>
+      </div>
+      <div>
       {status === "ongekoppeld" ? (
-        <div className="card mt-8 p-6">
+        <div className="card mt-5 p-5 sm:p-6 lg:mt-0">
           <p className="font-semibold text-ink">Inloggen is nog niet actief</p>
           <p className="mt-2 text-muted">De koppeling met de database is nog niet gemaakt. Zodra dat gebeurd is, kan je hier inloggen.</p>
         </div>
       ) : status === "verstuurd" ? (
-        <div className="card mt-8 space-y-3 p-6">
+        <div className="card mt-5 space-y-3 p-5 sm:p-6 lg:mt-0">
           <p className="font-semibold text-ink">Check je mailbox</p>
           <p className="text-muted">
             {activeren
@@ -65,7 +68,7 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
         </div>
       ) : modus === "inloggen" ? (
         <>
-          <form onSubmit={inloggen} className="card mt-8 space-y-4 p-6">
+          <form onSubmit={inloggen} className="card mt-5 space-y-3 p-5 sm:space-y-4 sm:p-6 lg:mt-0">
             <div>
               <label htmlFor="email" className={LABEL}>E-mailadres</label>
               <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={VELD} />
@@ -78,14 +81,13 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
             <button type="submit" disabled={status === "bezig"} className="btn btn-primary w-full">{status === "bezig" ? "Even geduld..." : "Inloggen"}</button>
             <Link href={`/account/vergeten${naar}`} className="block text-sm font-semibold text-accent underline">Wachtwoord vergeten?</Link>
           </form>
-          <div className="card mt-6 space-y-3 p-6">
-            <p className="font-semibold text-ink">Nog geen wachtwoord?</p>
-            <p className="text-muted">Heb ik na onze kennismaking een account voor je aangemaakt? Activeer het dan eerst.</p>
-            <Link href={`/account/activeren${naar}`} className="btn btn-outline">Account activeren</Link>
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-accent-line bg-white/60 p-3 sm:p-4">
+            <p className="text-sm text-ink"><span className="font-semibold">Nog geen wachtwoord?</span><br className="sm:hidden" /> <span className="text-muted">Activeer eerst je account.</span></p>
+            <Link href={`/account/activeren${naar}`} className="btn btn-outline shrink-0 !px-4 !py-2 text-sm">Account activeren</Link>
           </div>
         </>
       ) : (
-        <form onSubmit={stuurLink} className="card mt-8 space-y-4 p-6">
+        <form onSubmit={stuurLink} className="card mt-5 space-y-3 p-5 sm:space-y-4 sm:p-6 lg:mt-0">
           <div>
             <label htmlFor="email" className={LABEL}>E-mailadres</label>
             <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={VELD} />
@@ -96,6 +98,7 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
           <Link href={loginHref} className="block text-sm font-semibold text-accent underline">Terug naar inloggen</Link>
         </form>
       )}
+      </div>
     </div>
   )
 }

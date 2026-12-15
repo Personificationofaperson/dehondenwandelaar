@@ -39,7 +39,7 @@ export default function Account() {
 function Schil({ children }) {
   return (
     <div className="full-bleed bg-sand">
-      <div className="shell section pt-32 sm:pt-36">{children}</div>
+      <div className="shell section !pb-10 pt-24 sm:pt-28">{children}</div>
     </div>
   )
 }
