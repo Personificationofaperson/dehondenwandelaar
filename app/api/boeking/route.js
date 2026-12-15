@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { gebruikVanRequest, supabaseAdmin, vandaagBE, plusDagen, beslisToken } from "../../../lib/server"
+import { gebruikVanRequest, supabaseAdmin, vandaagBE, plusDagen, beslisToken, adminAdressen } from "../../../lib/server"
 import { stuurMail } from "../../../lib/mail"
 import { bezetteDagen } from "../../../lib/google"
 import { MIN_DAGEN_VOORAF, DIENSTEN_BOEKING } from "../../../lib/intake-vragen"
@@ -31,7 +31,7 @@ export async function POST(request) {
   const site = request.headers.get("origin") || process.env.SITE_URL || "https://dehondenwandelaar.be"
   const dienstNaam = DIENSTEN_BOEKING.find((d) => d.id === dienst).label
   await stuurMail({
-    aan: process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL,
+    aan: adminAdressen(),
     onderwerp: `Nieuwe aanvraag van ${klant.naam}`,
     tekst: `${klant.naam} vraagt ${rijen.length === 1 ? "een dag" : `${rijen.length} dagen`} aan (${dienstNaam}).${opmerking ? `\n\nOpmerking: ${opmerking}` : ""}\n\n${rijen
       .map((r) => `${r.dag}: ${site}/beslis/${r.id}?t=${beslisToken(r.id)}`)

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { supabaseAdmin } from "../../../lib/server"
+import { supabaseAdmin, adminAdressen } from "../../../lib/server"
 import { stuurMail } from "../../../lib/mail"
 
 // Stuurt een inloglink via onze eigen mail. Altijd hetzelfde antwoord, zodat niemand kan nagaan wie klant is.
@@ -9,10 +9,9 @@ export async function POST(request) {
   const pad = terugNaar === "/beheer" ? "/beheer" : "/account"
   if (!adres) return NextResponse.json({ ok: true })
   const db = supabaseAdmin()
-  const admin = (process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL || "").trim().toLowerCase()
 
   let toegestaan = false
-  if (adres === admin) {
+  if (adminAdressen().includes(adres)) {
     toegestaan = true
   } else {
     const { data } = await db.from("clients").select("id").eq("email", adres).maybeSingle()
