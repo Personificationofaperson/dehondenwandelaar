@@ -78,9 +78,11 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
             <button type="submit" disabled={status === "bezig"} className="btn btn-primary w-full">{status === "bezig" ? "Even geduld..." : "Inloggen"}</button>
             <Link href={`/account/vergeten${naar}`} className="block text-sm font-semibold text-accent underline">Wachtwoord vergeten?</Link>
           </form>
-          <p className="mt-6 text-muted">
-            Voor het eerst hier? <Link href={`/account/activeren${naar}`} className="font-semibold text-accent underline">Activeer je account</Link>
-          </p>
+          <div className="card mt-6 space-y-3 p-6">
+            <p className="font-semibold text-ink">Nog geen wachtwoord?</p>
+            <p className="text-muted">Heb ik na onze kennismaking een account voor je aangemaakt? Activeer het dan eerst.</p>
+            <Link href={`/account/activeren${naar}`} className="btn btn-outline">Account activeren</Link>
+          </div>
         </>
       ) : (
         <form onSubmit={stuurLink} className="card mt-8 space-y-4 p-6">

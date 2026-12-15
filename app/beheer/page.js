@@ -47,6 +47,18 @@ function Paneel({ sessie }) {
   if (fout) return <div><h1>Beheer</h1><p className="lead mt-4">{fout}</p><button className="btn btn-outline mt-6" onClick={() => supabaseBrowser().auth.signOut()}>Uitloggen</button></div>
   if (!data) return <p className="text-muted">Even laden...</p>
 
+  if (open) {
+    const huidig = open === "nieuw" ? null : data.klanten.find((k) => k.id === open)
+    const antw = huidig ? data.antwoorden.filter((a) => a.client_id === huidig.id) : []
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <button className="btn btn-outline !py-2" onClick={() => setOpen(null)}>Terug naar overzicht</button>
+        <div><span className="eyebrow">Beheer</span><h1 className="mt-2">{huidig ? huidig.naam : "Nieuwe klant"}</h1></div>
+        <KlantFormulier key={open} kop={kop} klant={huidig || undefined} antwoorden={antw} onKlaar={(m) => { setOpen(null); if (m) setMelding(m); laad() }} />
+      </div>
+    )
+  }
+
   const wachtend = data.aanvragen.filter((a) => a.status === "wacht")
   const naam = (id) => data.klanten.find((k) => k.id === id)?.naam || "Onbekend"
 
@@ -80,8 +92,6 @@ function Paneel({ sessie }) {
         </div>
       </section>
 
-      {open === "nieuw" && <KlantFormulier kop={kop} onKlaar={(m) => { setOpen(null); if (m) setMelding(m); laad() }} />}
-
       <section>
         <h2>Klanten ({data.klanten.length})</h2>
         <div className="mt-4 space-y-3">
@@ -101,11 +111,8 @@ function Paneel({ sessie }) {
                       <span className="text-muted"> · {k.uitgenodigd_op ? "uitgenodigd" : "nog niet uitgenodigd"}</span>
                     </p>
                   </div>
-                  <button className="btn btn-outline !py-2" onClick={() => setOpen(open === k.id ? null : k.id)}>{open === k.id ? "Sluiten" : "Openen"}</button>
+                  <button className="btn btn-outline !py-2" onClick={() => setOpen(k.id)}>Openen</button>
                 </div>
-                {open === k.id && (
-                  <KlantFormulier kop={kop} klant={k} antwoorden={antw} onKlaar={(m) => { setOpen(null); if (m) setMelding(m); laad() }} />
-                )}
               </div>
             )
           })}
@@ -152,21 +159,32 @@ function KlantFormulier({ kop, klant, antwoorden = [], onKlaar }) {
     onKlaar(`${klant.naam} is verwijderd.`)
   }
 
+  const uitnodigKnop = nieuw ? "Klant aanmaken en uitnodigen" : "Opslaan en opnieuw uitnodigen"
   return (
-    <div className={nieuw ? "card space-y-6 p-6" : "mt-5 space-y-6 border-t border-accent-line pt-5"}>
-      {nieuw && <h2>Nieuwe klant</h2>}
-      <div className="grid gap-4 sm:grid-cols-3">
+    <div className="space-y-8">
+      <fieldset className="card space-y-6 p-6">
+        <legend className="sr-only">Klantgegevens</legend>
+        <h3>Klantgegevens</h3>
         <div><label className={LABEL} htmlFor="n">Volledige naam</label><input id="n" value={naam} onChange={(e) => setNaam(e.target.value)} className={VELD} /></div>
         <div><label className={LABEL} htmlFor="e">E-mailadres</label><input id="e" type="email" value={email} disabled={!nieuw} onChange={(e) => setEmail(e.target.value)} className={`${VELD} disabled:opacity-60`} /></div>
         <div><label className={LABEL} htmlFor="t">Telefoonnummer</label><input id="t" value={telefoon} onChange={(e) => setTelefoon(e.target.value)} className={VELD} /></div>
-      </div>
+      </fieldset>
       <VragenFormulier values={waarden} door={door} onChange={(k, v) => setWaarden((w) => ({ ...w, [k]: v }))} />
       {fout && <p role="alert" className="font-semibold text-accent">{fout}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button className="btn btn-primary" disabled={bezig || !naam.trim() || !email.trim()} onClick={() => opslaan(false)}>{nieuw ? "Klant aanmaken" : "Opslaan"}</button>
-        <button className="btn btn-outline" disabled={bezig || !naam.trim() || !email.trim()} onClick={() => opslaan(true)}>{nieuw ? "Aanmaken en uitnodigen" : "Opslaan en (opnieuw) uitnodigen"}</button>
-        {!nieuw && <button className="btn ml-auto border-2 border-accent bg-white text-accent hover:bg-accent-soft" disabled={bezig} onClick={verwijder}>Klant verwijderen</button>}
-        {nieuw && <button className="btn btn-outline ml-auto" onClick={() => onKlaar()}>Annuleren</button>}
+        {nieuw ? (
+          <>
+            <button className="btn btn-primary" disabled={bezig || !naam.trim() || !email.trim()} onClick={() => opslaan(true)}>{uitnodigKnop}</button>
+            <button className="btn btn-outline" disabled={bezig || !naam.trim() || !email.trim()} onClick={() => opslaan(false)}>Alleen aanmaken</button>
+            <button className="btn btn-outline ml-auto" onClick={() => onKlaar()}>Annuleren</button>
+          </>
+        ) : (
+          <>
+            <button className="btn btn-primary" disabled={bezig || !naam.trim()} onClick={() => opslaan(false)}>Opslaan</button>
+            <button className="btn btn-outline" disabled={bezig || !naam.trim()} onClick={() => opslaan(true)}>{uitnodigKnop}</button>
+            <button className="btn ml-auto border-2 border-accent bg-white text-accent hover:bg-accent-soft" disabled={bezig} onClick={verwijder}>Klant verwijderen</button>
+          </>
+        )}
       </div>
     </div>
   )

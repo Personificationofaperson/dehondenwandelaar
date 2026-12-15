@@ -40,6 +40,7 @@ export default function VragenFormulier({ values, door = {}, onChange, markeerLe
 
 function Veld({ v, waarde, onChange }) {
   if (v.type === "lang") return <textarea id={v.key} rows={3} value={waarde} onChange={(e) => onChange(e.target.value)} className={VELD} />
+  if (v.type === "datum") return <input id={v.key} type="date" max={new Date().toISOString().slice(0, 10)} value={waarde} onChange={(e) => onChange(e.target.value)} className={VELD} />
   if (v.type === "tekst") return <input id={v.key} type="text" value={waarde} onChange={(e) => onChange(e.target.value)} className={VELD} />
 
   const gekozen = waarde ? waarde.split(SPLITS) : []
