@@ -58,8 +58,8 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
           <p className="font-semibold text-ink">Check je mailbox</p>
           <p className="text-muted">
             {activeren
-              ? "Heb ik je account aangemaakt met dit e-mailadres, dan vind je daar zo meteen een mail om je account te activeren. Kijk ook even in je spam."
-              : "Hoort dit e-mailadres bij een account, dan vind je daar zo meteen een mail om een nieuw wachtwoord te kiezen. Kijk ook even in je spam."}
+              ? "Je krijgt zometeen een mail om je account te activeren. Kijk ook even in je spam."
+              : "Je krijgt zometeen een mail om een nieuw wachtwoord te kiezen. Kijk ook even in je spam."}
           </p>
           <Link href={loginHref} className="btn btn-outline">Terug naar inloggen</Link>
         </div>
