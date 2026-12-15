@@ -13,12 +13,12 @@ export default function Inlog({ titel, intro, terugNaar }) {
     e.preventDefault()
     if (!portaalGekoppeld) { setStatus("ongekoppeld"); return }
     setStatus("bezig")
-    await fetch("/api/voorbereid", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => {})
     // Altijd dezelfde melding, zodat niemand kan nagaan wie er klant is.
-    await supabaseBrowser().auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}${terugNaar}` },
-    })
+    await fetch("/api/inloglink", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), terugNaar }),
+    }).catch(() => {})
     setStatus("verstuurd")
   }
 
