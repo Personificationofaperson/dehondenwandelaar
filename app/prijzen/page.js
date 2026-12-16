@@ -8,6 +8,7 @@ import {
   STRAAL_KM,
   TOESLAG_KM,
   TOESLAG_LAST_MINUTE,
+  WANDELING_UUR_PRIJS,
   euro,
 } from "../../lib/prijzen"
 
@@ -37,11 +38,9 @@ export const metadata = {
 const VRAGEN = [
   {
     vraag: "Wat kost een hondenuitlaatservice per uur?",
-    antwoord: `Ik reken niet per uur maar per wandeling. Een wandeling duurt 30 minuten en kost ${euro(
-      wandeling.prijs,
-    )}, zonder reiskost. Omgerekend komt dat op ongeveer ${euro(
-      wandeling.prijs * 2,
-    )} per uur wandeltijd, maar je betaalt alleen voor de wandelingen die je afneemt.`,
+    antwoord: `Een wandeling van 30 minuten kost ${euro(wandeling.prijs)} en een wandeling van een uur ${euro(
+      WANDELING_UUR_PRIJS,
+    )}, zonder reiskost. Het uur is voordeliger dan twee keer 30 minuten. Je betaalt alleen voor de wandelingen die je afneemt.`,
   },
   {
     vraag: "Rekenen jullie reiskost aan?",
@@ -155,7 +154,8 @@ export default function Prijzen() {
               zo'n dienst kost. */}
           <p className="lead mt-6 max-w-2xl">
             Bij De Hondenwandelaar in Dilsen-Stokkem kost een wandeling van 30 minuten{" "}
-            <strong className="text-ink">{euro(wandeling.prijs)}</strong>, zonder reiskost.
+            <strong className="text-ink">{euro(wandeling.prijs)}</strong> en een wandeling van een uur{" "}
+            <strong className="text-ink">{euro(WANDELING_UUR_PRIJS)}</strong>, zonder reiskost.
             Een dagpakket met twee bezoeken van 45 minuten kost{" "}
             <strong className="text-ink">{euro(dagpakket.prijs)}</strong>. Een tweede
             hond kost {euro(tweedeHond.meerprijs)} extra. De kennismaking is gratis.
@@ -220,6 +220,16 @@ export default function Prijzen() {
                   <td className="py-4 pr-4">{wandeling.duur}</td>
                   <td className="py-4 pr-4 font-display text-lg text-accent">
                     {euro(wandeling.prijs)}
+                  </td>
+                  <td className="py-4">{wandeling.eenheid}</td>
+                </tr>
+                <tr className="border-b border-ink/10">
+                  <th scope="row" className="py-4 pr-4 font-semibold text-ink">
+                    Wandeling
+                  </th>
+                  <td className="py-4 pr-4">60 min</td>
+                  <td className="py-4 pr-4 font-display text-lg text-accent">
+                    {euro(WANDELING_UUR_PRIJS)}
                   </td>
                   <td className="py-4">{wandeling.eenheid}</td>
                 </tr>
