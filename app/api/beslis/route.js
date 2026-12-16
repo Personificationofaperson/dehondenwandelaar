@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
-import { supabaseAdmin, geldigBeslisToken, eisAdmin } from "../../../lib/server"
-import { beslissingMail } from "../../../lib/mail-teksten"
+import { supabaseAdmin, geldigBeslisToken, eisAdmin, adminAdressen } from "../../../lib/server"
+import { totaalVan } from "../../../lib/tarief"
+import { beslissingMail, tellerMail } from "../../../lib/mail-teksten"
 import { stuurMail } from "../../../lib/mail"
 import { maakAgendaItem } from "../../../lib/google"
 import { DIENSTEN_BOEKING } from "../../../lib/intake-vragen"
@@ -41,6 +42,13 @@ export async function POST(request) {
   await supabaseAdmin().from("booking_requests").update({
     status: actie === "goed" ? "goedgekeurd" : "afgekeurd", calendar_event_id: eventId, beslist_op: new Date().toISOString(),
   }).eq("id", id)
+
+  if (actie === "goed") {
+    const { data: open } = await supabaseAdmin().from("booking_requests").select("*").eq("client_id", r.client_id).eq("status", "goedgekeurd").eq("afgerekend", false)
+    if (open?.length && open.length % 10 === 0) {
+      await stuurMail({ aan: adminAdressen(), ...tellerMail({ klantNaam: r.clients.naam, aantal: open.length, bedrag: open.reduce((t, a) => t + totaalVan(a), 0) }) })
+    }
+  }
 
   const datum = new Date(`${r.dag}T12:00:00Z`).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Brussels" })
   const naam = r.clients.naam.split(" ")[0]

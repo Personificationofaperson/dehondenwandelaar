@@ -55,3 +55,8 @@ grant all on clients, intake_answers, booking_requests to service_role;
 grant select, update on clients to authenticated;
 grant select, insert, update on intake_answers to authenticated;
 grant select on booking_requests to authenticated;
+
+-- Prijs per afspraak, last-minute toeslag en afrekenstatus (teller per klant).
+alter table booking_requests add column if not exists prijs integer;
+alter table booking_requests add column if not exists toeslag integer not null default 0;
+alter table booking_requests add column if not exists afgerekend boolean not null default false;

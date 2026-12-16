@@ -48,7 +48,7 @@ export default function Kalender({ maand, onMaand, bezet, gekozen, onToggle, vro
           )
         })}
       </div>
-      <p className="mt-4 text-sm text-muted">Dagen die doorgestreept zijn, zijn te kort dag of al bezet.</p>
+      <p className="mt-4 text-sm text-muted">Dagen die doorgestreept zijn, zijn al bezet of voorbij.</p>
     </div>
   )
 }

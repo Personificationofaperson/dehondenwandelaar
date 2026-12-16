@@ -10,7 +10,9 @@ import Kalender from "../../components/portaal/kalender"
 import { DIENSTEN_BOEKING, MIN_DAGEN_VOORAF, VERPLICHTE_VRAGEN } from "../../lib/intake-vragen"
 import { vandaag, plusDagen, mooieDatum } from "../../lib/datum"
 import { VELD, LABEL } from "../../lib/ui"
-import { REGEL_WEEK } from "../../lib/regels"
+import { REGEL_VOORAF } from "../../lib/regels"
+import { toeslagVoor } from "../../lib/tarief"
+import { euro, TOESLAG_LAST_MINUTE } from "../../lib/prijzen"
 
 const TABS = [
   { id: "gegevens", label: "Mijn gegevens" },
@@ -146,7 +148,7 @@ function Omgeving({ sessie }) {
                 <span className={`rounded-pill px-3.5 py-1.5 text-sm font-bold ${STATUS[a.status].klas}`}>{STATUS[a.status].tekst}</span>
               </div>
             ))}
-            <p className="pt-2 text-sm text-muted">{REGEL_WEEK}</p>
+            <p className="pt-2 text-sm text-muted">{REGEL_VOORAF}</p>
           </div>
         )}
       </div>
@@ -187,11 +189,11 @@ function Boeken({ sessie, onKlaar }) {
   }
 
   const lijst = [...gekozen].sort()
+  const kortDag = lijst.filter((d) => toeslagVoor(d, vandaag()) > 0)
   return (
     <div className="space-y-6">
       <div className="card border border-accent-line bg-accent-soft p-5">
-        <p className="font-semibold text-ink">{REGEL_WEEK}</p>
-        <p className="mt-1 text-sm text-muted">Je kan dus vanaf {mooieDatum(vroegst)} kiezen.</p>
+        <p className="font-semibold text-ink">{REGEL_VOORAF}</p>
       </div>
       <Kalender maand={maand} onMaand={setMaand} bezet={bezet} gekozen={gekozen} onToggle={toggle} vroegst={vroegst} />
       <div className="card space-y-5 p-6">
@@ -207,6 +209,11 @@ function Boeken({ sessie, onKlaar }) {
         </div>
         {lijst.length > 0 && (
           <p className="text-sm text-muted">Gekozen: <span className="font-semibold text-ink">{lijst.map((d) => mooieDatum(d)).join(", ")}</span></p>
+        )}
+        {kortDag.length > 0 && (
+          <p className="rounded-2xl bg-sand p-4 text-sm font-semibold text-ink">
+            Let op: voor {kortDag.map((d) => mooieDatum(d)).join(" en ")} komt er {euro(TOESLAG_LAST_MINUTE)} toeslag bij, omdat het minder dan 48 uur vooraf is.
+          </p>
         )}
         <div className="rounded-2xl bg-accent-soft p-4 text-sm font-semibold text-ink">
           Let op: je aanvraag moet nog bevestigd worden door Kimberly. Je krijgt een mail zodra ik gereageerd heb.

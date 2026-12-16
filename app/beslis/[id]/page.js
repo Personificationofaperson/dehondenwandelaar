@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { DIENSTEN_BOEKING } from "../../../lib/intake-vragen"
+import { totaalVan } from "../../../lib/tarief"
 import { mooieDatum } from "../../../lib/datum"
 
 export default function Beslis() {
@@ -41,6 +42,7 @@ export default function Beslis() {
             <div className="card mt-6 space-y-4 p-6">
               <h1 className="!text-3xl capitalize">{mooieDatum(a.dag)}</h1>
               <p className="text-ink"><span className="font-semibold">{a.clients?.naam}</span> vraagt {DIENSTEN_BOEKING.find((d) => d.id === a.dienst)?.label?.toLowerCase()} aan.</p>
+              {a.toeslag > 0 && <p className="rounded-2xl bg-accent-soft p-3 text-sm font-semibold text-ink">Last-minute: {a.toeslag} euro toeslag, totaal {totaalVan(a)} euro.</p>}
               {a.opmerking && <p className="text-muted">Opmerking: {a.opmerking}</p>}
               {a.status !== "wacht" ? (
                 <p className="font-semibold text-muted">Deze aanvraag is al {a.status}.</p>

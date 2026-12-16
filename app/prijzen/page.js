@@ -49,7 +49,7 @@ const VRAGEN = [
   },
   {
     vraag: "Kan ik last minute boeken?",
-    antwoord: `Ja, voor honden die ik al ken. Boek je minder dan 24 uur vooraf, dan komt er ${euro(TOESLAG_LAST_MINUTE)} per wandeling bij. Voor een nieuwe hond plannen we eerst de gratis kennismaking, zodat het daarna wel last minute kan.`,
+    antwoord: `Ja, voor honden die ik al ken. Boek je minder dan 48 uur vooraf, dan komt er ${euro(TOESLAG_LAST_MINUTE)} per wandeling bij. Voor een nieuwe hond plannen we eerst de gratis kennismaking, zodat het daarna wel last minute kan.`,
   },
   {
     vraag: "Wat kost een tweede hond?",
@@ -257,7 +257,7 @@ export default function Prijzen() {
                   <th scope="row" className="py-4 pr-4 font-semibold text-ink">
                     Last minute
                   </th>
-                  <td className="py-4 pr-4">Minder dan 24 uur vooraf</td>
+                  <td className="py-4 pr-4">Minder dan 48 uur vooraf</td>
                   <td className="py-4 pr-4 font-display text-lg text-accent">
                     + {euro(TOESLAG_LAST_MINUTE)}
                   </td>

@@ -7,6 +7,7 @@ import { useSessie } from "../../components/portaal/sessie"
 import Inlog from "../../components/portaal/inlog"
 import VragenFormulier from "../../components/portaal/vragen-formulier"
 import { DIENSTEN_BOEKING, VERPLICHTE_VRAGEN } from "../../lib/intake-vragen"
+import { totaalVan } from "../../lib/tarief"
 import { mooieDatum } from "../../lib/datum"
 import { VELD, LABEL } from "../../lib/ui"
 
@@ -36,6 +37,12 @@ function Paneel({ sessie }) {
     setData(await res.json())
   }, [sessie.access_token]) // eslint-disable-line
   useEffect(() => { laad() }, [laad])
+
+  async function afrekenen(klant) {
+    const res = await fetch(`/api/beheer/klanten/${klant.id}/afrekenen`, { method: "POST", headers: kop })
+    setMelding(res.ok ? `Afspraken van ${klant.naam} staan op afgerekend. De teller begint opnieuw.` : "Afrekenen is niet gelukt.")
+    laad()
+  }
 
   async function beslis(id, actie) {
     const res = await fetch("/api/beslis", { method: "POST", headers: kop, body: JSON.stringify({ id, actie }) })
@@ -90,7 +97,7 @@ function Paneel({ sessie }) {
             <div key={a.id} className="card flex flex-wrap items-center justify-between gap-3 p-5">
               <div>
                 <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}</p>
-                <p className="text-sm text-muted">{naam(a.client_id)} · {DIENSTEN_BOEKING.find((d) => d.id === a.dienst)?.label}{a.opmerking ? ` · ${a.opmerking}` : ""}</p>
+                <p className="text-sm text-muted">{naam(a.client_id)} · {DIENSTEN_BOEKING.find((d) => d.id === a.dienst)?.label}{a.toeslag > 0 ? ` · ${totaalVan(a)} euro, incl. ${a.toeslag} euro last-minute` : ""}{a.opmerking ? ` · ${a.opmerking}` : ""}</p>
               </div>
               <div className="flex gap-2">
                 <button className="btn btn-primary !py-2" onClick={() => beslis(a.id, "goed")}>Goedkeuren</button>
@@ -125,10 +132,15 @@ function Paneel({ sessie }) {
             const mijn = data.aanvragen.filter((a) => a.client_id === k.id)
             const komend = mijn.filter((a) => a.dag >= vandaag).sort((x, y) => x.dag.localeCompare(y.dag))
             const eerder = mijn.filter((a) => a.dag < vandaag).sort((x, y) => y.dag.localeCompare(x.dag))
+            const openstaand = mijn.filter((a) => a.status === "goedgekeurd" && !a.afgerekend)
+            const bedrag = openstaand.reduce((t, a) => t + totaalVan(a), 0)
             const regel = (a) => (
               <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                 <span className="capitalize text-ink">{mooieDatum(a.dag)} <span className="normal-case text-muted">· {dienstNaam(a.dienst)}</span></span>
-                <span className={`font-semibold ${STATUS[a.status][1]}`}>{STATUS[a.status][0]}</span>
+                <span className={`font-semibold ${STATUS[a.status][1]}`}>
+                  {a.status === "goedgekeurd" && <span className="mr-2 font-normal text-muted">{totaalVan(a)} euro{a.toeslag > 0 ? `, incl. ${a.toeslag} last-minute` : ""}{a.afgerekend ? ", afgerekend" : ""}</span>}
+                  {STATUS[a.status][0]}
+                </span>
               </li>
             )
             return (
@@ -144,6 +156,15 @@ function Paneel({ sessie }) {
                   </div>
                   <button className="btn btn-outline !py-2" onClick={() => setOpen(k.id)}>Openen</button>
                 </div>
+                {openstaand.length > 0 && (
+                  <div className={`mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 ${openstaand.length >= 10 ? "bg-accent-soft" : "bg-sand"}`}>
+                    <p className="text-sm font-semibold text-ink">
+                      Nog af te rekenen: {bedrag} euro ({openstaand.length} {openstaand.length === 1 ? "afspraak" : "afspraken"})
+                      {openstaand.length >= 10 && <span className="text-accent"> · tijd om af te rekenen</span>}
+                    </p>
+                    <button className="btn btn-outline !py-1.5 !text-sm" onClick={() => afrekenen(k)}>Afgerekend</button>
+                  </div>
+                )}
                 {mijn.length === 0 ? (
                   <p className="mt-3 border-t border-ink/8 pt-3 text-sm text-muted">Nog geen aanvragen.</p>
                 ) : (
