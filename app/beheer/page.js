@@ -8,6 +8,7 @@ import Inlog from "../../components/portaal/inlog"
 import VragenFormulier from "../../components/portaal/vragen-formulier"
 import { DIENSTEN_BOEKING, VERPLICHTE_VRAGEN, boekingLabel } from "../../lib/intake-vragen"
 import { totaalVan } from "../../lib/tarief"
+import { GRATIS_LAST_MINUTE } from "../../lib/prijzen"
 import { mooieDatum } from "../../lib/datum"
 import { VELD, LABEL } from "../../lib/ui"
 
@@ -161,6 +162,7 @@ function Paneel({ sessie }) {
                     <p className="mt-1 text-sm">
                       <span className={ontbreekt ? "text-accent" : "text-moss-deep"}>{ontbreekt ? `${ontbreekt} vragen nog open` : "Alles ingevuld"}</span>
                       <span className="text-muted"> · {k.uitgenodigd_op ? "uitgenodigd" : "nog niet uitgenodigd"}</span>
+                      <span className="text-muted"> · gratis last-minute over: {Math.max(0, (k.gratis_last_minute ?? GRATIS_LAST_MINUTE) - mijn.filter((a) => a.toeslag_gratis && a.status !== "afgekeurd").length)}</span>
                     </p>
                   </div>
                   <button className="btn btn-outline !py-2" onClick={() => setOpen(k.id)}>Openen</button>

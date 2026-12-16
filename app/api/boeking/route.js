@@ -5,7 +5,8 @@ import { stuurMail } from "../../../lib/mail"
 import { bezetteDagen } from "../../../lib/google"
 import { MIN_DAGEN_VOORAF, DIENSTEN_BOEKING, boekingLabel } from "../../../lib/intake-vragen"
 import { beschikbareTijden } from "../../../lib/tijdsloten-db"
-import { basisPrijs, toeslagVoor } from "../../../lib/tarief"
+import { basisPrijs, verdeelToeslag } from "../../../lib/tarief"
+import { gratisOver } from "../../../lib/tegoed"
 
 export async function POST(request) {
   const user = await gebruikVanRequest(request)
@@ -38,8 +39,9 @@ export async function POST(request) {
 
   const { data: klant } = await db.from("clients").select("naam,email").eq("id", user.id).single()
   if (!klant) return NextResponse.json({ fout: "Geen klantaccount" }, { status: 403 })
+  const toeslagen = verdeelToeslag(uniek, vandaagBE(), await gratisOver(db, user.id))
   const { data: rijen, error } = await db.from("booking_requests")
-    .insert(uniek.map((dag) => ({ client_id: user.id, dag, dienst, opmerking: opmerking?.slice(0, 500) || null, prijs: basisPrijs(dienst, duur), starttijd: uurVan(dag), duur, toeslag: toeslagVoor(dag, vandaagBE()) }))).select()
+    .insert(uniek.map((dag) => ({ client_id: user.id, dag, dienst, opmerking: opmerking?.slice(0, 500) || null, prijs: basisPrijs(dienst, duur), starttijd: uurVan(dag), duur, toeslag: toeslagen[dag].toeslag, toeslag_gratis: toeslagen[dag].gratis }))).select()
   if (error) return NextResponse.json({ fout: error.message }, { status: 500 })
 
   const site = request.headers.get("origin") || process.env.SITE_URL || "https://dehondenwandelaar.be"
@@ -48,7 +50,7 @@ export async function POST(request) {
     aan: adminAdressen(),
     ...nieuweAanvraagMail({
       klantNaam: klant.naam, dienstNaam, opmerking,
-      dagen: rijen.map((r) => ({ dag: r.dag, tijd: r.starttijd, geenUur: dienst === "wandeling" && !r.starttijd, toeslag: r.toeslag, link: `${site}/beslis/${r.id}?t=${beslisToken(r.id)}` })),
+      dagen: rijen.map((r) => ({ dag: r.dag, tijd: r.starttijd, geenUur: dienst === "wandeling" && !r.starttijd, toeslag: r.toeslag, gratis: r.toeslag_gratis, link: `${site}/beslis/${r.id}?t=${beslisToken(r.id)}` })),
     }),
   })
   return NextResponse.json({ ok: true, aantal: rijen.length })

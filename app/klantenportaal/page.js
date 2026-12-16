@@ -11,7 +11,7 @@ import { BOEKING_KEUZES, boekingLabel, MIN_DAGEN_VOORAF, VERPLICHTE_VRAGEN } fro
 import { vandaag, plusDagen, mooieDatum } from "../../lib/datum"
 import { VELD, LABEL } from "../../lib/ui"
 import { REGEL_VOORAF } from "../../lib/regels"
-import { toeslagVoor, basisPrijs, totaalVan } from "../../lib/tarief"
+import { verdeelToeslag, basisPrijs, totaalVan } from "../../lib/tarief"
 import { euro, TOESLAG_LAST_MINUTE } from "../../lib/prijzen"
 
 const TABS = [
@@ -164,6 +164,7 @@ function Boeken({ sessie, onKlaar }) {
   const [keuzeId, setKeuzeId] = useState("wandeling-30")
   const [uren, setUren] = useState({})
   const [tijden, setTijden] = useState({})
+  const [gratis, setGratis] = useState(0)
   const [fout, setFout] = useState("")
   const [bezig, setBezig] = useState(false)
   const keuze = BOEKING_KEUZES.find((k) => k.id === keuzeId)
@@ -175,6 +176,10 @@ function Boeken({ sessie, onKlaar }) {
       .then((r) => r.json()).then((j) => { if (!weg) setBezet(new Set(j.bezet || [])) }).catch(() => {})
     return () => { weg = true }
   }, [maand, sessie.access_token]) // eslint-disable-line
+
+  useEffect(() => {
+    fetch("/api/last-minute", { headers: kop }).then((r) => r.json()).then((j) => setGratis(j.over || 0)).catch(() => {})
+  }, [sessie.access_token]) // eslint-disable-line
 
   const lijst = [...gekozen].sort()
   const sleutel = lijst.join(",")
@@ -207,7 +212,8 @@ function Boeken({ sessie, onKlaar }) {
     onKlaar()
   }
 
-  const prijsVan = (d) => basisPrijs(keuze.dienst, keuze.duur) + toeslagVoor(d, vandaag())
+  const toeslagen = verdeelToeslag(lijst, vandaag(), gratis)
+  const prijsVan = (d) => basisPrijs(keuze.dienst, keuze.duur) + (toeslagen[d]?.toeslag || 0)
   const totaal = lijst.reduce((t, d) => t + prijsVan(d), 0)
   return (
     <div className="space-y-6">
@@ -231,7 +237,8 @@ function Boeken({ sessie, onKlaar }) {
           <p className={LABEL}>{metUur ? "3. Kies per dag je uur" : "3. Jouw aanvraag"}</p>
           <ul className="space-y-3">
             {lijst.map((d) => {
-              const toeslag = toeslagVoor(d, vandaag())
+              const toeslag = toeslagen[d]?.toeslag || 0
+              const kwijt = toeslagen[d]?.gratis
               const vrij = tijden[d] || []
               return (
                 <li key={d} className="rounded-2xl bg-sand p-4">
@@ -239,7 +246,8 @@ function Boeken({ sessie, onKlaar }) {
                     <p className="font-semibold text-ink">{mooieDatum(d)}</p>
                     <p className="shrink-0 font-semibold text-ink">{euro(prijsVan(d))}</p>
                   </div>
-                  {toeslag > 0 && <p className="mt-1 text-sm text-muted">Inclusief {euro(toeslag)} toeslag, want het is binnen 48 uur.</p>}
+                  {toeslag > 0 && <p className="mt-1 text-sm text-muted">Inclusief {euro(toeslag)} toeslag, want je boekt op dezelfde dag.</p>}
+                  {kwijt && <p className="mt-1 text-sm font-semibold text-moss-deep">Je boekt op dezelfde dag, deze keer reken ik geen toeslag aan.</p>}
                   {metUur && (
                     <select
                       aria-label={`Uur voor ${mooieDatum(d)}`}

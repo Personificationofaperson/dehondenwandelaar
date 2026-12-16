@@ -72,3 +72,7 @@ create table if not exists vrije_tijdsloten (
   created_at timestamptz not null default now()
 );
 alter table vrije_tijdsloten enable row level security;
+
+-- Gratis last-minute aanvragen per klant (zonder toeslag) en markering per aanvraag.
+alter table clients add column if not exists gratis_last_minute integer not null default 2;
+alter table booking_requests add column if not exists toeslag_gratis boolean not null default false;
