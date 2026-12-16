@@ -60,3 +60,15 @@ grant select on booking_requests to authenticated;
 alter table booking_requests add column if not exists prijs integer;
 alter table booking_requests add column if not exists toeslag integer not null default 0;
 alter table booking_requests add column if not exists afgerekend boolean not null default false;
+
+-- Tijdsloten: starttijd en duur per aanvraag, en extra uren die ik zelf vrijgeef.
+alter table booking_requests add column if not exists starttijd text;
+alter table booking_requests add column if not exists duur integer;
+create table if not exists vrije_tijdsloten (
+  id uuid primary key default gen_random_uuid(),
+  dag date not null,
+  van text not null,
+  tot text not null,
+  created_at timestamptz not null default now()
+);
+alter table vrije_tijdsloten enable row level security;

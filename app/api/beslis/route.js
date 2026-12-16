@@ -4,7 +4,7 @@ import { totaalVan } from "../../../lib/tarief"
 import { beslissingMail, tellerMail } from "../../../lib/mail-teksten"
 import { stuurMail } from "../../../lib/mail"
 import { maakAgendaItem } from "../../../lib/google"
-import { DIENSTEN_BOEKING } from "../../../lib/intake-vragen"
+import { boekingLabel } from "../../../lib/intake-vragen"
 
 async function laad(id) {
   const { data } = await supabaseAdmin().from("booking_requests").select("*, clients(naam,email)").eq("id", id).single()
@@ -30,7 +30,7 @@ export async function POST(request) {
   if (!r) return NextResponse.json({ fout: "Aanvraag niet gevonden" }, { status: 404 })
   if (r.status !== "wacht") return NextResponse.json({ fout: "Deze aanvraag is al beantwoord", status: r.status }, { status: 409 })
 
-  const dienstNaam = DIENSTEN_BOEKING.find((d) => d.id === r.dienst)?.label || r.dienst
+  const dienstNaam = boekingLabel(r)
   let eventId = null
   if (actie === "goed") {
     eventId = await maakAgendaItem({
@@ -50,7 +50,7 @@ export async function POST(request) {
     }
   }
 
-  const datum = new Date(`${r.dag}T12:00:00Z`).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Brussels" })
+  const datum = new Date(`${r.dag}T12:00:00Z`).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Brussels" }) + (r.starttijd ? ` om ${r.starttijd}` : "")
   const naam = r.clients.naam.split(" ")[0]
   await stuurMail({ aan: r.clients.email, ...beslissingMail({ goed: actie === "goed", naam, datum, dienstNaam }) })
   return NextResponse.json({ ok: true, status: actie === "goed" ? "goedgekeurd" : "afgekeurd", agenda: Boolean(eventId) })

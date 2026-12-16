@@ -6,7 +6,7 @@ import { supabaseBrowser } from "../../lib/supabase"
 import { useSessie } from "../../components/portaal/sessie"
 import Inlog from "../../components/portaal/inlog"
 import VragenFormulier from "../../components/portaal/vragen-formulier"
-import { DIENSTEN_BOEKING, VERPLICHTE_VRAGEN } from "../../lib/intake-vragen"
+import { DIENSTEN_BOEKING, VERPLICHTE_VRAGEN, boekingLabel } from "../../lib/intake-vragen"
 import { totaalVan } from "../../lib/tarief"
 import { mooieDatum } from "../../lib/datum"
 import { VELD, LABEL } from "../../lib/ui"
@@ -69,10 +69,10 @@ function Paneel({ sessie }) {
   const wachtend = data.aanvragen.filter((a) => a.status === "wacht")
   const naam = (id) => data.klanten.find((k) => k.id === id)?.naam || "Onbekend"
   const vandaag = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" })
-  const dienstNaam = (id) => DIENSTEN_BOEKING.find((d) => d.id === id)?.label
+  const tijd = (a) => (a.starttijd ? ` om ${a.starttijd}` : "")
   const eerstvolgende = data.aanvragen
     .filter((a) => a.status === "goedgekeurd" && a.dag >= vandaag)
-    .sort((x, y) => x.dag.localeCompare(y.dag))
+    .sort((x, y) => x.dag.localeCompare(y.dag) || (x.starttijd || "").localeCompare(y.starttijd || ""))
   // Klant met de meest recente aanvraag staat bovenaan, klanten zonder aanvraag daarna.
   const laatste = (id) => data.aanvragen.filter((a) => a.client_id === id).reduce((m, a) => (a.created_at > m ? a.created_at : m), "")
   const klantenGesorteerd = [...data.klanten].sort((x, y) => (laatste(y.id) || "0" + y.created_at).localeCompare(laatste(x.id) || "0" + x.created_at))
@@ -96,8 +96,8 @@ function Paneel({ sessie }) {
           {wachtend.map((a) => (
             <div key={a.id} className="card flex flex-wrap items-center justify-between gap-3 p-5">
               <div>
-                <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}</p>
-                <p className="text-sm text-muted">{naam(a.client_id)} · {DIENSTEN_BOEKING.find((d) => d.id === a.dienst)?.label}{a.toeslag > 0 ? ` · ${totaalVan(a)} euro, incl. ${a.toeslag} euro last-minute` : ""}{a.opmerking ? ` · ${a.opmerking}` : ""}</p>
+                <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}{tijd(a)}</p>
+                <p className="text-sm text-muted">{naam(a.client_id)} · {boekingLabel(a)}{a.toeslag > 0 ? ` · ${totaalVan(a)} euro, incl. ${a.toeslag} euro last-minute` : ""}{a.opmerking ? ` · ${a.opmerking}` : ""}</p>
               </div>
               <div className="flex gap-2">
                 <button className="btn btn-primary !py-2" onClick={() => beslis(a.id, "goed")}>Goedkeuren</button>
@@ -114,12 +114,14 @@ function Paneel({ sessie }) {
           {eerstvolgende.length === 0 && <p className="text-muted">Geen bevestigde afspraken op komst.</p>}
           {eerstvolgende.map((a) => (
             <div key={a.id} className="card flex flex-wrap items-baseline justify-between gap-2 px-5 py-3">
-              <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}</p>
-              <p className="text-sm text-muted">{naam(a.client_id)} · {dienstNaam(a.dienst)}</p>
+              <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}{tijd(a)}</p>
+              <p className="text-sm text-muted">{naam(a.client_id)} · {boekingLabel(a)}</p>
             </div>
           ))}
         </div>
       </section>
+
+      <TijdslotenBeheer kop={kop} />
 
       <section>
         <h2>Klanten ({data.klanten.length})</h2>
@@ -136,7 +138,7 @@ function Paneel({ sessie }) {
             const bedrag = openstaand.reduce((t, a) => t + totaalVan(a), 0)
             const regel = (a) => (
               <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                <span className="capitalize text-ink">{mooieDatum(a.dag)} <span className="normal-case text-muted">· {dienstNaam(a.dienst)}</span></span>
+                <span className="capitalize text-ink">{mooieDatum(a.dag)}{tijd(a)} <span className="normal-case text-muted">· {boekingLabel(a)}</span></span>
                 <span className={`font-semibold ${STATUS[a.status][1]}`}>
                   {a.status === "goedgekeurd" && <span className="mr-2 font-normal text-muted">{totaalVan(a)} euro{a.toeslag > 0 ? `, incl. ${a.toeslag} last-minute` : ""}{a.afgerekend ? ", afgerekend" : ""}</span>}
                   {STATUS[a.status][0]}
@@ -252,5 +254,57 @@ function KlantFormulier({ kop, klant, antwoorden = [], onKlaar }) {
         )}
       </div>
     </div>
+  )
+}
+
+// Standaard kan enkel 's avonds geboekt worden (18:00 tot 21:30). Hier geef je andere uren vrij.
+function TijdslotenBeheer({ kop }) {
+  const [lijst, setLijst] = useState([])
+  const [dag, setDag] = useState("")
+  const [van, setVan] = useState("09:00")
+  const [tot, setTot] = useState("12:00")
+  const [fout, setFout] = useState("")
+  const laad = useCallback(async () => {
+    const res = await fetch("/api/beheer/tijdsloten", { headers: kop })
+    if (res.ok) setLijst((await res.json()).tijdsloten)
+  }, [kop.Authorization]) // eslint-disable-line
+  useEffect(() => { laad() }, [laad])
+
+  async function voegToe() {
+    setFout("")
+    const res = await fetch("/api/beheer/tijdsloten", { method: "POST", headers: kop, body: JSON.stringify({ dag, van, tot }) })
+    const j = await res.json()
+    if (!res.ok) { setFout(j.fout || "Vrijgeven is niet gelukt."); return }
+    setDag(""); laad()
+  }
+  async function weg(id) {
+    await fetch(`/api/beheer/tijdsloten?id=${id}`, { method: "DELETE", headers: kop })
+    laad()
+  }
+
+  return (
+    <section>
+      <h2>Extra tijdsloten vrijgeven</h2>
+      <p className="mt-2 text-sm text-muted">Standaard kunnen klanten enkel boeken tussen 18:00 en 21:30. Geef hier een andere dag of ander uur vrij.</p>
+      <div className="card mt-4 space-y-4 p-5">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div><label className={LABEL} htmlFor="ts-dag">Dag</label><input id="ts-dag" type="date" value={dag} onChange={(e) => setDag(e.target.value)} className={VELD} /></div>
+          <div><label className={LABEL} htmlFor="ts-van">Van</label><input id="ts-van" type="time" step="1800" value={van} onChange={(e) => setVan(e.target.value)} className={VELD} /></div>
+          <div><label className={LABEL} htmlFor="ts-tot">Tot</label><input id="ts-tot" type="time" step="1800" value={tot} onChange={(e) => setTot(e.target.value)} className={VELD} /></div>
+        </div>
+        {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
+        <button className="btn btn-primary !py-2" disabled={!dag} onClick={voegToe}>Vrijgeven</button>
+        {lijst.length > 0 && (
+          <ul className="space-y-1.5 border-t border-ink/8 pt-3">
+            {lijst.map((t) => (
+              <li key={t.id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="capitalize text-ink">{mooieDatum(t.dag)} <span className="normal-case text-muted">· {t.van} tot {t.tot}</span></span>
+                <button className="font-semibold text-accent" onClick={() => weg(t.id)}>Verwijderen</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   )
 }

@@ -7,11 +7,11 @@ import Inlog from "../../components/portaal/inlog"
 import VragenFormulier from "../../components/portaal/vragen-formulier"
 import WachtwoordKaart from "../../components/portaal/wachtwoord"
 import Kalender from "../../components/portaal/kalender"
-import { DIENSTEN_BOEKING, MIN_DAGEN_VOORAF, VERPLICHTE_VRAGEN } from "../../lib/intake-vragen"
+import { BOEKING_KEUZES, boekingLabel, MIN_DAGEN_VOORAF, VERPLICHTE_VRAGEN } from "../../lib/intake-vragen"
 import { vandaag, plusDagen, mooieDatum } from "../../lib/datum"
 import { VELD, LABEL } from "../../lib/ui"
 import { REGEL_VOORAF } from "../../lib/regels"
-import { toeslagVoor } from "../../lib/tarief"
+import { toeslagVoor, basisPrijs, totaalVan } from "../../lib/tarief"
 import { euro, TOESLAG_LAST_MINUTE } from "../../lib/prijzen"
 
 const TABS = [
@@ -142,8 +142,8 @@ function Omgeving({ sessie }) {
             {aanvragen.map((a) => (
               <div key={a.id} className="card flex flex-wrap items-center justify-between gap-3 p-5">
                 <div>
-                  <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}</p>
-                  <p className="text-sm text-muted">{DIENSTEN_BOEKING.find((d) => d.id === a.dienst)?.label}</p>
+                  <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}{a.starttijd ? ` om ${a.starttijd}` : ""}</p>
+                  <p className="text-sm text-muted">{boekingLabel(a)} · {euro(totaalVan(a))}</p>
                 </div>
                 <span className={`rounded-pill px-3.5 py-1.5 text-sm font-bold ${STATUS[a.status].klas}`}>{STATUS[a.status].tekst}</span>
               </div>
@@ -161,17 +161,39 @@ function Boeken({ sessie, onKlaar }) {
   const [maand, setMaand] = useState(vroegst.slice(0, 7))
   const [bezet, setBezet] = useState(new Set())
   const [gekozen, setGekozen] = useState(new Set())
-  const [dienst, setDienst] = useState("wandeling")
+  const [keuzeId, setKeuzeId] = useState("wandeling-30")
+  const [uur, setUur] = useState("")
+  const [tijden, setTijden] = useState({})
   const [opmerking, setOpmerking] = useState("")
   const [fout, setFout] = useState("")
   const [bezig, setBezig] = useState(false)
+  const keuze = BOEKING_KEUZES.find((k) => k.id === keuzeId)
+  const kop = { Authorization: `Bearer ${sessie.access_token}` }
 
   useEffect(() => {
     let weg = false
-    fetch(`/api/beschikbaarheid?maand=${maand}`, { headers: { Authorization: `Bearer ${sessie.access_token}` } })
+    fetch(`/api/beschikbaarheid?maand=${maand}`, { headers: kop })
       .then((r) => r.json()).then((j) => { if (!weg) setBezet(new Set(j.bezet || [])) }).catch(() => {})
     return () => { weg = true }
-  }, [maand, sessie.access_token])
+  }, [maand, sessie.access_token]) // eslint-disable-line
+
+  const lijst = [...gekozen].sort()
+  const sleutel = lijst.join(",")
+  useEffect(() => {
+    if (keuze.dienst !== "wandeling" || !sleutel) { setTijden({}); return }
+    let weg = false
+    fetch(`/api/tijdsloten?dagen=${sleutel}&duur=${keuze.duur}`, { headers: kop })
+      .then((r) => r.json()).then((j) => { if (!weg) setTijden(j.tijden || {}) }).catch(() => {})
+    return () => { weg = true }
+  }, [sleutel, keuzeId, sessie.access_token]) // eslint-disable-line
+
+  // Enkel uren die op alle gekozen dagen vrij zijn.
+  const uren = useMemo(() => {
+    const reeksen = lijst.map((d) => tijden[d] || [])
+    if (!reeksen.length) return []
+    return reeksen.reduce((a, b) => a.filter((t) => b.includes(t)))
+  }, [sleutel, tijden]) // eslint-disable-line
+  useEffect(() => { if (uur && !uren.includes(uur)) setUur("") }, [uren, uur])
 
   const toggle = (d) => setGekozen((g) => { const n = new Set(g); n.has(d) ? n.delete(d) : n.add(d); return n })
 
@@ -179,8 +201,8 @@ function Boeken({ sessie, onKlaar }) {
     setFout(""); setBezig(true)
     const res = await fetch("/api/boeking", {
       method: "POST",
-      headers: { Authorization: `Bearer ${sessie.access_token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ dagen: [...gekozen], dienst, opmerking }),
+      headers: { ...kop, "Content-Type": "application/json" },
+      body: JSON.stringify({ dagen: lijst, dienst: keuze.dienst, duur: keuze.duur, starttijd: uur || null, opmerking }),
     })
     const j = await res.json()
     setBezig(false)
@@ -188,8 +210,8 @@ function Boeken({ sessie, onKlaar }) {
     onKlaar()
   }
 
-  const lijst = [...gekozen].sort()
   const kortDag = lijst.filter((d) => toeslagVoor(d, vandaag()) > 0)
+  const totaal = lijst.reduce((t, d) => t + basisPrijs(keuze.dienst, keuze.duur) + toeslagVoor(d, vandaag()), 0)
   return (
     <div className="space-y-6">
       <div className="card border border-accent-line bg-accent-soft p-5">
@@ -199,22 +221,35 @@ function Boeken({ sessie, onKlaar }) {
       <div className="card space-y-5 p-6">
         <div>
           <label htmlFor="dienst" className={LABEL}>Wat wil je boeken?</label>
-          <select id="dienst" value={dienst} onChange={(e) => setDienst(e.target.value)} className={VELD}>
-            {DIENSTEN_BOEKING.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+          <select id="dienst" value={keuzeId} onChange={(e) => setKeuzeId(e.target.value)} className={VELD}>
+            {BOEKING_KEUZES.map((k) => <option key={k.id} value={k.id}>{k.label}, {euro(basisPrijs(k.dienst, k.duur))}</option>)}
           </select>
         </div>
+        {keuze.dienst === "wandeling" && (
+          <div>
+            <label htmlFor="uur" className={LABEL}>Op welk uur?</label>
+            <select id="uur" value={uur} onChange={(e) => setUur(e.target.value)} className={VELD} disabled={!lijst.length}>
+              <option value="">{lijst.length ? "Geen vast uur, ik zet mijn voorkeur in de opmerking" : "Kies eerst een of meer dagen"}</option>
+              {uren.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+            <p className="mt-2 text-sm text-muted">
+              Standaard kan je boeken tussen 18:00 en 21:30. Past dat niet, zet dan je voorkeursuur in de opmerking, dan kijk ik of het kan.
+            </p>
+          </div>
+        )}
         <div>
-          <label htmlFor="opm" className={LABEL}>Opmerking (optioneel)</label>
+          <label htmlFor="opm" className={LABEL}>Opmerking of voorkeursuur (optioneel)</label>
           <textarea id="opm" rows={2} value={opmerking} onChange={(e) => setOpmerking(e.target.value)} className={VELD} />
         </div>
         {lijst.length > 0 && (
-          <p className="text-sm text-muted">Gekozen: <span className="font-semibold text-ink">{lijst.map((d) => mooieDatum(d)).join(", ")}</span></p>
+          <p className="text-sm text-muted">Gekozen: <span className="font-semibold text-ink">{lijst.map((d) => mooieDatum(d)).join(", ")}{uur ? ` om ${uur}` : ""}</span></p>
         )}
         {kortDag.length > 0 && (
           <p className="rounded-2xl bg-sand p-4 text-sm font-semibold text-ink">
             Let op: voor {kortDag.map((d) => mooieDatum(d)).join(" en ")} komt er {euro(TOESLAG_LAST_MINUTE)} toeslag bij, omdat het minder dan 48 uur vooraf is.
           </p>
         )}
+        {lijst.length > 0 && <p className="text-sm font-semibold text-ink">Totaal: {euro(totaal)}</p>}
         <div className="rounded-2xl bg-accent-soft p-4 text-sm font-semibold text-ink">
           Let op: je aanvraag moet nog bevestigd worden door Kimberly. Je krijgt een mail zodra ik gereageerd heb.
         </div>
