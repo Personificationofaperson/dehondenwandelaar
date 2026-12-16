@@ -31,7 +31,7 @@ export default function Account() {
   if (!sessie) {
     return (
       <Schil>
-        <Inlog titel="Inloggen" intro="Log in om je gegevens na te kijken en dagen aan te vragen voor de uitlaatservice." terugNaar="/account" />
+        <Inlog titel="Inloggen" intro="Log in om je gegevens na te kijken en dagen aan te vragen voor de uitlaatservice." terugNaar="/klantenportaal" />
       </Schil>
     )
   }

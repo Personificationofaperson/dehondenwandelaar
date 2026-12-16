@@ -5,8 +5,8 @@ import { useSearchParams } from "next/navigation"
 import Inlog from "../../../components/portaal/inlog"
 
 function Inhoud() {
-  const naar = useSearchParams().get("naar") === "beheer" ? "/beheer" : "/account"
-  return <Inlog modus="vergeten" terugNaar={naar} />
+  const naar = useSearchParams().get("naar") === "beheer" ? "/beheer" : "/klantenportaal"
+  return <Inlog modus="activeren" terugNaar={naar} />
 }
 
 export default function Pagina() {

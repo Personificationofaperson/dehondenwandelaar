@@ -7,13 +7,13 @@ import { VELD, LABEL } from "../../lib/ui"
 import Poot from "../poot"
 
 // modus: "inloggen" | "activeren" | "vergeten", elk op een eigen pagina
-export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/account" }) {
+export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/klantenportaal" }) {
   const [email, setEmail] = useState("")
   const [wachtwoord, setWachtwoord] = useState("")
   const [status, setStatus] = useState("idle")
   const [fout, setFout] = useState("")
   const naar = terugNaar === "/beheer" ? "?naar=beheer" : ""
-  const loginHref = terugNaar === "/beheer" ? "/beheer" : "/account"
+  const loginHref = terugNaar === "/beheer" ? "/beheer" : "/klantenportaal"
 
   async function inloggen(e) {
     e.preventDefault()
@@ -79,11 +79,11 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
             </div>
             {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
             <button type="submit" disabled={status === "bezig"} className="btn btn-primary w-full">{status === "bezig" ? "Even geduld..." : "Inloggen"}</button>
-            <Link href={`/account/vergeten${naar}`} className="block text-sm font-semibold text-accent underline">Wachtwoord vergeten?</Link>
+            <Link href={`/klantenportaal/vergeten${naar}`} className="block text-sm font-semibold text-accent underline">Wachtwoord vergeten?</Link>
           </form>
           <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-accent-line bg-white/60 p-3 sm:p-4">
             <p className="text-sm text-ink"><span className="font-semibold">Nog geen wachtwoord?</span><br className="sm:hidden" /> <span className="text-muted">Activeer eerst je account.</span></p>
-            <Link href={`/account/activeren${naar}`} className="btn btn-outline shrink-0 !px-4 !py-2 text-sm">Account activeren</Link>
+            <Link href={`/klantenportaal/activeren${naar}`} className="btn btn-outline shrink-0 !px-4 !py-2 text-sm">Account activeren</Link>
           </div>
         </>
       ) : (

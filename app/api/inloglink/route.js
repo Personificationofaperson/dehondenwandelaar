@@ -7,7 +7,7 @@ import { stuurMail } from "../../../lib/mail"
 export async function POST(request) {
   const { email, terugNaar, doel } = await request.json().catch(() => ({}))
   const adres = String(email || "").trim().toLowerCase()
-  const pad = terugNaar === "/beheer" ? "/beheer" : "/account"
+  const pad = terugNaar === "/beheer" ? "/beheer" : "/klantenportaal"
   if (!adres) return NextResponse.json({ ok: true })
   const db = supabaseAdmin()
 

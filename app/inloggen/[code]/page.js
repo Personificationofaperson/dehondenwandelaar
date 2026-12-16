@@ -11,7 +11,7 @@ function Inhoud() {
   const c = String(code || "")
   const t = c.slice(2)
   const v = c[1] === "s" ? "signup" : "magiclink"
-  const naar = c[0] === "b" ? "/beheer" : "/account"
+  const naar = c[0] === "b" ? "/beheer" : "/klantenportaal"
 
   async function inloggen() {
     setStatus("bezig")
