@@ -61,6 +61,15 @@ function Paneel({ sessie }) {
 
   const wachtend = data.aanvragen.filter((a) => a.status === "wacht")
   const naam = (id) => data.klanten.find((k) => k.id === id)?.naam || "Onbekend"
+  const vandaag = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" })
+  const dienstNaam = (id) => DIENSTEN_BOEKING.find((d) => d.id === id)?.label
+  const eerstvolgende = data.aanvragen
+    .filter((a) => a.status === "goedgekeurd" && a.dag >= vandaag)
+    .sort((x, y) => x.dag.localeCompare(y.dag))
+  // Klant met de meest recente aanvraag staat bovenaan, klanten zonder aanvraag daarna.
+  const laatste = (id) => data.aanvragen.filter((a) => a.client_id === id).reduce((m, a) => (a.created_at > m ? a.created_at : m), "")
+  const klantenGesorteerd = [...data.klanten].sort((x, y) => (laatste(y.id) || "0" + y.created_at).localeCompare(laatste(x.id) || "0" + x.created_at))
+  const STATUS = { wacht: ["Wacht op jou", "text-accent"], goedgekeurd: ["Bevestigd", "text-moss-deep"], afgekeurd: ["Afgekeurd", "text-muted"] }
 
   return (
     <div className="mx-auto max-w-4xl space-y-10">
@@ -93,13 +102,35 @@ function Paneel({ sessie }) {
       </section>
 
       <section>
+        <h2>Eerstvolgende afspraken ({eerstvolgende.length})</h2>
+        <div className="mt-4 space-y-2">
+          {eerstvolgende.length === 0 && <p className="text-muted">Geen bevestigde afspraken op komst.</p>}
+          {eerstvolgende.map((a) => (
+            <div key={a.id} className="card flex flex-wrap items-baseline justify-between gap-2 px-5 py-3">
+              <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}</p>
+              <p className="text-sm text-muted">{naam(a.client_id)} · {dienstNaam(a.dienst)}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
         <h2>Klanten ({data.klanten.length})</h2>
         <div className="mt-4 space-y-3">
           {data.klanten.length === 0 && <p className="text-muted">Nog geen klanten.</p>}
-          {data.klanten.map((k) => {
+          {klantenGesorteerd.map((k) => {
             const antw = data.antwoorden.filter((a) => a.client_id === k.id)
             const gevuld = new Set(antw.map((a) => a.vraag_key))
             const ontbreekt = VERPLICHTE_VRAGEN.filter((v) => !gevuld.has(v.key)).length
+            const mijn = data.aanvragen.filter((a) => a.client_id === k.id)
+            const komend = mijn.filter((a) => a.dag >= vandaag).sort((x, y) => x.dag.localeCompare(y.dag))
+            const eerder = mijn.filter((a) => a.dag < vandaag).sort((x, y) => y.dag.localeCompare(x.dag))
+            const regel = (a) => (
+              <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span className="capitalize text-ink">{mooieDatum(a.dag)} <span className="normal-case text-muted">· {dienstNaam(a.dienst)}</span></span>
+                <span className={`font-semibold ${STATUS[a.status][1]}`}>{STATUS[a.status][0]}</span>
+              </li>
+            )
             return (
               <div key={k.id} className="card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -113,6 +144,19 @@ function Paneel({ sessie }) {
                   </div>
                   <button className="btn btn-outline !py-2" onClick={() => setOpen(k.id)}>Openen</button>
                 </div>
+                {mijn.length === 0 ? (
+                  <p className="mt-3 border-t border-ink/8 pt-3 text-sm text-muted">Nog geen aanvragen.</p>
+                ) : (
+                  <div className="mt-3 border-t border-ink/8 pt-3">
+                    {komend.length > 0 && <ul className="space-y-1.5">{komend.map(regel)}</ul>}
+                    {eerder.length > 0 && (
+                      <details className={komend.length ? "mt-3" : ""}>
+                        <summary className="cursor-pointer text-sm font-semibold text-muted">Eerdere aanvragen ({eerder.length})</summary>
+                        <ul className="mt-2 space-y-1.5">{eerder.map(regel)}</ul>
+                      </details>
+                    )}
+                  </div>
+                )}
               </div>
             )
           })}
