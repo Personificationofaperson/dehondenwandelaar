@@ -162,9 +162,8 @@ function Boeken({ sessie, onKlaar }) {
   const [bezet, setBezet] = useState(new Set())
   const [gekozen, setGekozen] = useState(new Set())
   const [keuzeId, setKeuzeId] = useState("wandeling-30")
-  const [uur, setUur] = useState("")
+  const [uren, setUren] = useState({})
   const [tijden, setTijden] = useState({})
-  const [opmerking, setOpmerking] = useState("")
   const [fout, setFout] = useState("")
   const [bezig, setBezig] = useState(false)
   const keuze = BOEKING_KEUZES.find((k) => k.id === keuzeId)
@@ -179,21 +178,19 @@ function Boeken({ sessie, onKlaar }) {
 
   const lijst = [...gekozen].sort()
   const sleutel = lijst.join(",")
+  const metUur = keuze.dienst === "wandeling"
   useEffect(() => {
-    if (keuze.dienst !== "wandeling" || !sleutel) { setTijden({}); return }
+    if (!metUur || !sleutel) { setTijden({}); return }
     let weg = false
     fetch(`/api/tijdsloten?dagen=${sleutel}&duur=${keuze.duur}`, { headers: kop })
       .then((r) => r.json()).then((j) => { if (!weg) setTijden(j.tijden || {}) }).catch(() => {})
     return () => { weg = true }
   }, [sleutel, keuzeId, sessie.access_token]) // eslint-disable-line
 
-  // Enkel uren die op alle gekozen dagen vrij zijn.
-  const uren = useMemo(() => {
-    const reeksen = lijst.map((d) => tijden[d] || [])
-    if (!reeksen.length) return []
-    return reeksen.reduce((a, b) => a.filter((t) => b.includes(t)))
-  }, [sleutel, tijden]) // eslint-disable-line
-  useEffect(() => { if (uur && !uren.includes(uur)) setUur("") }, [uren, uur])
+  // Een gekozen uur dat niet meer vrij is, valt weg.
+  useEffect(() => {
+    setUren((u) => Object.fromEntries(Object.entries(u).filter(([d, t]) => gekozen.has(d) && (tijden[d] || []).includes(t))))
+  }, [tijden]) // eslint-disable-line
 
   const toggle = (d) => setGekozen((g) => { const n = new Set(g); n.has(d) ? n.delete(d) : n.add(d); return n })
 
@@ -202,7 +199,7 @@ function Boeken({ sessie, onKlaar }) {
     const res = await fetch("/api/boeking", {
       method: "POST",
       headers: { ...kop, "Content-Type": "application/json" },
-      body: JSON.stringify({ dagen: lijst, dienst: keuze.dienst, duur: keuze.duur, starttijd: uur || null, opmerking }),
+      body: JSON.stringify({ dagen: lijst, dienst: keuze.dienst, duur: keuze.duur, tijden: uren }),
     })
     const j = await res.json()
     setBezig(false)
@@ -210,53 +207,69 @@ function Boeken({ sessie, onKlaar }) {
     onKlaar()
   }
 
-  const kortDag = lijst.filter((d) => toeslagVoor(d, vandaag()) > 0)
-  const totaal = lijst.reduce((t, d) => t + basisPrijs(keuze.dienst, keuze.duur) + toeslagVoor(d, vandaag()), 0)
+  const prijsVan = (d) => basisPrijs(keuze.dienst, keuze.duur) + toeslagVoor(d, vandaag())
+  const totaal = lijst.reduce((t, d) => t + prijsVan(d), 0)
   return (
     <div className="space-y-6">
-      <div className="card border border-accent-line bg-accent-soft p-5">
-        <p className="font-semibold text-ink">{REGEL_VOORAF}</p>
-      </div>
-      <Kalender maand={maand} onMaand={setMaand} bezet={bezet} gekozen={gekozen} onToggle={toggle} vroegst={vroegst} />
-      <div className="card space-y-5 p-6">
+      <div className="card space-y-4 p-5 sm:p-6">
         <div>
-          <label htmlFor="dienst" className={LABEL}>Wat wil je boeken?</label>
+          <label htmlFor="dienst" className={LABEL}>1. Wat wil je boeken?</label>
           <select id="dienst" value={keuzeId} onChange={(e) => setKeuzeId(e.target.value)} className={VELD}>
             {BOEKING_KEUZES.map((k) => <option key={k.id} value={k.id}>{k.label}, {euro(basisPrijs(k.dienst, k.duur))}</option>)}
           </select>
         </div>
-        {keuze.dienst === "wandeling" && (
-          <div>
-            <label htmlFor="uur" className={LABEL}>Op welk uur?</label>
-            <select id="uur" value={uur} onChange={(e) => setUur(e.target.value)} className={VELD} disabled={!lijst.length}>
-              <option value="">{lijst.length ? "Geen vast uur, ik zet mijn voorkeur in de opmerking" : "Kies eerst een of meer dagen"}</option>
-              {uren.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-            <p className="mt-2 text-sm text-muted">
-              Standaard kan je boeken tussen 18:00 en 21:30. Past dat niet, zet dan je voorkeursuur in de opmerking, dan kijk ik of het kan.
-            </p>
+        <p className="text-sm text-muted">{REGEL_VOORAF}</p>
+      </div>
+
+      <div>
+        <p className={`${LABEL} mb-2`}>2. Kies je dag of dagen</p>
+        <Kalender maand={maand} onMaand={setMaand} bezet={bezet} gekozen={gekozen} onToggle={toggle} vroegst={vroegst} />
+      </div>
+
+      {lijst.length > 0 && (
+        <div className="card space-y-4 p-5 sm:p-6">
+          <p className={LABEL}>{metUur ? "3. Kies per dag je uur" : "3. Jouw aanvraag"}</p>
+          <ul className="space-y-3">
+            {lijst.map((d) => {
+              const toeslag = toeslagVoor(d, vandaag())
+              const vrij = tijden[d] || []
+              return (
+                <li key={d} className="rounded-2xl bg-sand p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-semibold text-ink">{mooieDatum(d)}</p>
+                    <p className="shrink-0 font-semibold text-ink">{euro(prijsVan(d))}</p>
+                  </div>
+                  {toeslag > 0 && <p className="mt-1 text-sm text-muted">Inclusief {euro(toeslag)} toeslag, want het is binnen 48 uur.</p>}
+                  {metUur && (
+                    <select
+                      aria-label={`Uur voor ${mooieDatum(d)}`}
+                      value={uren[d] || ""}
+                      onChange={(e) => setUren((u) => ({ ...u, [d]: e.target.value }))}
+                      className={`${VELD} mt-3`}
+                    >
+                      <option value="">Geen voorkeur, ik plan het in waar ik plek heb</option>
+                      {vrij.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  )}
+                  <button type="button" onClick={() => toggle(d)} className="mt-3 text-sm font-semibold text-accent underline">Deze dag weghalen</button>
+                </li>
+              )
+            })}
+          </ul>
+          {metUur && <p className="text-sm text-muted">Je kan boeken tussen 18:00 en 21:30. Past dat niet, kies dan geen voorkeur en stuur me een berichtje op WhatsApp.</p>}
+          <div className="flex items-center justify-between border-t border-accent-line pt-4">
+            <p className="font-semibold text-ink">Totaal</p>
+            <p className="text-lg font-semibold text-ink">{euro(totaal)}</p>
           </div>
-        )}
-        <div>
-          <label htmlFor="opm" className={LABEL}>Opmerking of voorkeursuur (optioneel)</label>
-          <textarea id="opm" rows={2} value={opmerking} onChange={(e) => setOpmerking(e.target.value)} className={VELD} />
         </div>
-        {lijst.length > 0 && (
-          <p className="text-sm text-muted">Gekozen: <span className="font-semibold text-ink">{lijst.map((d) => mooieDatum(d)).join(", ")}{uur ? ` om ${uur}` : ""}</span></p>
-        )}
-        {kortDag.length > 0 && (
-          <p className="rounded-2xl bg-sand p-4 text-sm font-semibold text-ink">
-            Let op: voor {kortDag.map((d) => mooieDatum(d)).join(" en ")} komt er {euro(TOESLAG_LAST_MINUTE)} toeslag bij, omdat het minder dan 48 uur vooraf is.
-          </p>
-        )}
-        {lijst.length > 0 && <p className="text-sm font-semibold text-ink">Totaal: {euro(totaal)}</p>}
-        <div className="rounded-2xl bg-accent-soft p-4 text-sm font-semibold text-ink">
-          Let op: je aanvraag moet nog bevestigd worden door Kimberly. Je krijgt een mail zodra ik gereageerd heb.
-        </div>
-        {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
-        <button className="btn btn-primary" disabled={!gekozen.size || bezig} onClick={verstuur}>
+      )}
+
+      {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
+      <div className="space-y-3">
+        <button className="btn btn-primary w-full sm:w-auto" disabled={!gekozen.size || bezig} onClick={verstuur}>
           {bezig ? "Even geduld..." : `Aanvraag versturen${gekozen.size ? ` (${gekozen.size})` : ""}`}
         </button>
+        <p className="text-sm text-muted">Je aanvraag is pas definitief als ik ze bevestig. Je krijgt dan een mail van mij.</p>
       </div>
     </div>
   )
