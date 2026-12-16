@@ -60,7 +60,14 @@ function Paneel({ sessie }) {
     return (
       <div className="mx-auto max-w-3xl space-y-6">
         <button className="btn btn-outline !py-2" onClick={() => setOpen(null)}>Terug naar overzicht</button>
-        <div><span className="eyebrow">Beheer</span><h1 className="mt-2">{huidig ? huidig.naam : "Nieuwe klant"}</h1></div>
+        <div>
+          <span className="eyebrow">Beheer</span><h1 className="mt-2">{huidig ? huidig.naam : "Nieuwe klant"}</h1>
+          {!huidig && (
+            <button type="button" className="btn btn-primary mt-4 w-full sm:w-auto" onClick={() => document.getElementById("klant-knoppen")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+              Naar de knoppen om toe te voegen ↓
+            </button>
+          )}
+        </div>
         <KlantFormulier key={open} kop={kop} klant={huidig || undefined} antwoorden={antw} onKlaar={(m) => { setOpen(null); if (m) setMelding(m); laad() }} />
       </div>
     )
@@ -229,7 +236,7 @@ function KlantFormulier({ kop, klant, antwoorden = [], onKlaar }) {
   const uitnodigKnop = nieuw ? "Klant aanmaken en uitnodigen" : "Opslaan en opnieuw uitnodigen"
   return (
     <div className="space-y-8">
-      <fieldset className="card space-y-6 p-6">
+      <fieldset className="card min-w-0 space-y-5 p-4 sm:space-y-6 sm:p-6">
         <legend className="sr-only">Klantgegevens</legend>
         <h3>Klantgegevens</h3>
         <div><label className={LABEL} htmlFor="n">Volledige naam</label><input id="n" value={naam} onChange={(e) => setNaam(e.target.value)} className={VELD} /></div>
@@ -238,18 +245,18 @@ function KlantFormulier({ kop, klant, antwoorden = [], onKlaar }) {
       </fieldset>
       <VragenFormulier values={waarden} door={door} onChange={(k, v) => setWaarden((w) => ({ ...w, [k]: v }))} />
       {fout && <p role="alert" className="font-semibold text-accent">{fout}</p>}
-      <div className="flex flex-wrap items-center gap-3">
+      <div id="klant-knoppen" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center [&>button]:w-full sm:[&>button]:w-auto">
         {nieuw ? (
           <>
             <button className="btn btn-primary" disabled={bezig || !naam.trim() || !email.trim()} onClick={() => opslaan(true)}>{uitnodigKnop}</button>
             <button className="btn btn-outline" disabled={bezig || !naam.trim() || !email.trim()} onClick={() => opslaan(false)}>Alleen aanmaken</button>
-            <button className="btn btn-outline ml-auto" onClick={() => onKlaar()}>Annuleren</button>
+            <button className="btn btn-outline sm:ml-auto" onClick={() => onKlaar()}>Annuleren</button>
           </>
         ) : (
           <>
             <button className="btn btn-primary" disabled={bezig || !naam.trim()} onClick={() => opslaan(false)}>Opslaan</button>
             <button className="btn btn-outline" disabled={bezig || !naam.trim()} onClick={() => opslaan(true)}>{uitnodigKnop}</button>
-            <button className="btn ml-auto border-2 border-accent bg-white text-accent hover:bg-accent-soft" disabled={bezig} onClick={verwijder}>Klant verwijderen</button>
+            <button className="btn sm:ml-auto border-2 border-accent bg-white text-accent hover:bg-accent-soft" disabled={bezig} onClick={verwijder}>Klant verwijderen</button>
           </>
         )}
       </div>

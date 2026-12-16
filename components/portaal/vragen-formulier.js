@@ -10,7 +10,7 @@ export default function VragenFormulier({ values, door = {}, onChange, markeerLe
   return (
     <div className="space-y-8">
       {VRAGEN.map((groep) => (
-        <fieldset key={groep.groep} className="card space-y-6 p-6">
+        <fieldset key={groep.groep} className="card min-w-0 space-y-5 p-4 sm:space-y-6 sm:p-6">
           <legend className="sr-only">{groep.groep}</legend>
           <h3>{groep.groep}</h3>
           {groep.vragen.map((v) => {
@@ -55,8 +55,8 @@ function Veld({ v, waarde, onChange }) {
         ))}
         {v.anders && (
           <div className="flex items-center gap-3">
-            <input type="radio" name={v.key} checked={Boolean(eigen)} onChange={() => onChange(extra || " ")} className="h-5 w-5 accent-[#B54622]" aria-label="Anders" />
-            <input type="text" placeholder="Anders, namelijk..." value={eigen ? waarde : ""} onChange={(e) => onChange(e.target.value)} className={VELD} />
+            <input type="radio" name={v.key} checked={Boolean(eigen)} onChange={() => onChange(extra || " ")} className="h-5 w-5 shrink-0 accent-[#B54622]" aria-label="Anders" />
+            <input type="text" placeholder="Anders, namelijk..." value={eigen ? waarde : ""} onChange={(e) => onChange(e.target.value)} className={`${VELD} min-w-0 flex-1`} />
           </div>
         )}
       </div>
