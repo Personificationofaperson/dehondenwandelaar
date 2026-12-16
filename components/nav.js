@@ -15,7 +15,7 @@ const LINKS = [
   { label: "Reviews", href: "/#reviews" },
   { label: "Werkgebied", href: "/#werkgebied" },
   { label: "Over mij", href: "/#over" },
-  { label: "Account", href: "/account" },
+  { label: "Klantenportaal", href: "/account" },
 ]
 
 export default function Nav() {
