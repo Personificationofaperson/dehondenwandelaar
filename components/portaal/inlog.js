@@ -12,7 +12,7 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
   const [wachtwoord, setWachtwoord] = useState("")
   const [status, setStatus] = useState("idle")
   const [fout, setFout] = useState("")
-  const naar = terugNaar === "/beheer" ? "?naar=beheer" : ""
+  const basis = terugNaar === "/beheer" ? "/beheer" : "/klantenportaal"
   const loginHref = terugNaar === "/beheer" ? "/beheer" : "/klantenportaal"
 
   async function inloggen(e) {
@@ -29,17 +29,20 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
     if (!portaalGekoppeld) { setStatus("ongekoppeld"); return }
     setStatus("bezig")
     // Altijd dezelfde melding, zodat niemand kan nagaan wie er klant is.
-    await fetch("/api/inloglink", {
+    const antwoord = await fetch("/api/inloglink", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email.trim().toLowerCase(), terugNaar, doel: modus === "activeren" ? "eerste" : "vergeten" }),
-    }).catch(() => {})
+    }).then((r) => r.json()).catch(() => ({}))
+    if (antwoord.gekend === false) { setStatus("idle"); setFout("Dit e-mailadres is niet gekend als beheerder."); return }
     setStatus("verstuurd")
   }
 
   const activeren = modus === "activeren"
-  const kop = modus === "inloggen" ? titel : activeren ? "Account activeren" : "Wachtwoord vergeten"
+  const kop = modus === "inloggen" ? titel : activeren ? (terugNaar === "/beheer" ? "Beheer activeren" : "Account activeren") : "Wachtwoord vergeten"
+  const beheer = terugNaar === "/beheer"
   const uitleg = modus === "inloggen" ? intro
+    : beheer ? "Vul je beheerdersadres in, dan krijg je een mail om je wachtwoord te kiezen."
     : activeren ? "Heb ik na onze kennismaking een account voor je aangemaakt? Vul je e-mailadres in, dan krijg je een mail om je account te activeren en je wachtwoord te kiezen."
     : "Vul je e-mailadres in, dan krijg je een mail met een knop om een nieuw wachtwoord te kiezen."
 
@@ -79,11 +82,11 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
             </div>
             {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
             <button type="submit" disabled={status === "bezig"} className="btn btn-primary w-full">{status === "bezig" ? "Even geduld..." : "Inloggen"}</button>
-            <Link href={`/klantenportaal/vergeten${naar}`} className="block text-sm font-semibold text-accent underline">Wachtwoord vergeten?</Link>
+            <Link href={`${basis}/vergeten`} className="block text-sm font-semibold text-accent underline">Wachtwoord vergeten?</Link>
           </form>
           <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-accent-line bg-white/60 p-3 sm:p-4">
             <p className="text-sm text-ink"><span className="font-semibold">Nog geen wachtwoord?</span><br className="sm:hidden" /> <span className="text-muted">Activeer eerst je account.</span></p>
-            <Link href={`/klantenportaal/activeren${naar}`} className="btn btn-outline shrink-0 !px-4 !py-2 text-sm">Account activeren</Link>
+            <Link href={`${basis}/activeren`} className="btn btn-outline shrink-0 !px-4 !py-2 text-sm">Account activeren</Link>
           </div>
         </>
       ) : (
@@ -92,6 +95,7 @@ export default function Inlog({ modus = "inloggen", titel, intro, terugNaar = "/
             <label htmlFor="email" className={LABEL}>E-mailadres</label>
             <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={VELD} />
           </div>
+          {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
           <button type="submit" disabled={status === "bezig"} className="btn btn-primary w-full">
             {status === "bezig" ? "Even geduld..." : activeren ? "Stuur me de activatiemail" : "Stuur me een mail"}
           </button>

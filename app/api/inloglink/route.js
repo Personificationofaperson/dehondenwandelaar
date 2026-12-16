@@ -18,7 +18,8 @@ export async function POST(request) {
     const { data } = await db.from("clients").select("id").eq("email", adres).maybeSingle()
     toegestaan = Boolean(data)
   }
-  if (!toegestaan) return NextResponse.json({ ok: true })
+  // Alleen op de beheerpagina zeggen we of het adres bekend is, voor klanten blijft het altijd hetzelfde antwoord.
+  if (!toegestaan) return NextResponse.json(pad === "/beheer" ? { ok: true, gekend: false } : { ok: true })
 
   const origin = request.headers.get("origin") || process.env.SITE_URL || "https://dehondenwandelaar.be"
   const { data, error } = await db.auth.admin.generateLink({
