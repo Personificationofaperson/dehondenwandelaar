@@ -305,9 +305,6 @@ function TijdslotenBeheer({ kop }) {
   const [lijst, setLijst] = useState([])
   const [maand, setMaand] = useState(vandaag().slice(0, 7))
   const [dag, setDag] = useState("")
-  const [soort, setSoort] = useState("open")
-  const [van, setVan] = useState("12:00")
-  const [tot, setTot] = useState("17:00")
   const [fout, setFout] = useState("")
   const laad = useCallback(async () => {
     const res = await fetch("/api/beheer/tijdsloten", { headers: kop })
@@ -315,17 +312,43 @@ function TijdslotenBeheer({ kop }) {
   }, [kop.Authorization]) // eslint-disable-line
   useEffect(() => { laad() }, [laad])
 
-  async function voegToe(s, v, t) {
+  const [uren, setUren] = useState([{ van: "18:00", tot: "21:30" }])
+  const dagRijen = dag ? lijst.filter((t) => t.dag === dag) : []
+  const isDicht = dagRijen.some((t) => t.soort === "dicht")
+  const eigenUren = dagRijen.filter((t) => t.soort !== "dicht")
+  useEffect(() => {
+    setUren(eigenUren.length ? eigenUren.map((t) => ({ van: t.van, tot: t.tot })) : [{ van: "18:00", tot: "21:30" }])
     setFout("")
-    const res = await fetch("/api/beheer/tijdsloten", { method: "POST", headers: kop, body: JSON.stringify({ dag, soort: s, van: v, tot: t }) })
-    const j = await res.json()
-    if (!res.ok) { setFout(j.fout || "Opslaan is niet gelukt."); return }
+  }, [dag, lijst]) // eslint-disable-line
+
+  async function wis() {
+    for (const t of dagRijen) await fetch(`/api/beheer/tijdsloten?id=${t.id}`, { method: "DELETE", headers: kop })
+  }
+  async function maak(rijen) {
+    for (const r of rijen) {
+      const res = await fetch("/api/beheer/tijdsloten", { method: "POST", headers: kop, body: JSON.stringify({ dag, ...r }) })
+      if (!res.ok) { setFout((await res.json()).fout || "Opslaan is niet gelukt."); return false }
+    }
+    return true
+  }
+  async function bewaar() {
+    setFout("")
+    await wis()
+    await maak(uren.map((u) => ({ soort: "open", van: u.van, tot: u.tot })))
     laad()
   }
-  async function weg(id) {
-    await fetch(`/api/beheer/tijdsloten?id=${id}`, { method: "DELETE", headers: kop })
+  async function dichtZetten() {
+    setFout("")
+    await wis()
+    await maak([{ soort: "dicht", van: "00:00", tot: "24:00" }])
     laad()
   }
+  async function standaard() {
+    setFout("")
+    await wis()
+    laad()
+  }
+  const wijzig = (i, veld, w) => setUren((u) => u.map((x, j) => (j === i ? { ...x, [veld]: w } : x)))
 
   const [jaar, m] = maand.split("-").map(Number)
   const aantal = new Date(Date.UTC(jaar, m, 0)).getUTCDate()
@@ -343,7 +366,7 @@ function TijdslotenBeheer({ kop }) {
   return (
     <section>
       <h2>Mijn beschikbaarheid</h2>
-      <p className="mt-2 text-sm text-muted">Standaard kunnen klanten boeken tussen 18:00 en 21:30. Klik op een dag om een ander moment open te zetten (bv. middag) of de avond te sluiten. Klanten zien enkel de uren waarop ze kunnen aanvragen.</p>
+      <p className="mt-2 text-sm text-muted">Standaard kunnen klanten boeken tussen 18:00 en 21:30. Klik op een dag en stel de uren in waarop je die dag kan (bv. enkel 20:00 tot 21:30, of ook een middag). Klanten zien enkel die uren.</p>
       <div className="card mt-4 space-y-5 p-5">
         <div className="flex items-center justify-between">
           <button type="button" className="btn btn-outline !px-4 !py-2" disabled={maand <= vandaagMaand} onClick={() => verschuif(-1)} aria-label="Vorige maand">‹</button>
@@ -376,47 +399,39 @@ function TijdslotenBeheer({ kop }) {
                 {(dicht || open) && (
                   <span className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 gap-1">
                     {open && <span className="h-1.5 w-1.5 rounded-full bg-accent ring-1 ring-white" />}
-                    {dicht && <span className="h-1.5 w-1.5 rounded-full bg-ink ring-1 ring-white" />}
+                    
                   </span>
                 )}
               </button>
             )
           })}
         </div>
-        <p className="text-sm text-muted">Groen is een gewone dag (avond open). Grijs heeft iets dicht. Een rood bolletje betekent dat je extra uren openzette, een zwart bolletje dat er uren dicht zijn.</p>
+        <p className="text-sm text-muted">Groen is een gewone dag. Een rood bolletje betekent eigen uren, grijs betekent dat de dag dicht is.</p>
 
         {dag && (
           <div className="space-y-4 border-t border-ink/8 pt-4">
             <p className="font-semibold capitalize text-ink">{mooieDatum(dag)}</p>
-            {dagLijst.length === 0 && <p className="text-sm text-muted">Gewone dag: klanten kunnen aanvragen tussen 18:00 en 21:30.</p>}
-            {dagLijst.length > 0 && (
-              <ul className="space-y-1.5">
-                {dagLijst.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-ink">{t.soort === "dicht" ? "Dicht" : "Extra open"} <span className="text-muted">· {t.van} tot {t.tot === "24:00" ? "einde dag" : t.tot}</span></span>
-                    <button className="font-semibold text-accent" onClick={() => weg(t.id)}>Verwijderen</button>
-                  </li>
+            {isDicht ? (
+              <p className="text-sm text-muted">Deze dag is helemaal dicht. Klanten kunnen niet aanvragen.</p>
+            ) : (
+              <>
+                <p className="text-sm text-muted">{eigenUren.length ? "Op deze dag kunnen klanten aanvragen tijdens deze uren:" : "Gewone dag. Pas de uren aan en bewaar om enkel die uren aan te bieden:"}</p>
+                {uren.map((u, i) => (
+                  <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
+                    <div><label className={LABEL} htmlFor={`ts-van${i}`}>Van</label><input id={`ts-van${i}`} type="time" step="1800" value={u.van} onChange={(e) => wijzig(i, "van", e.target.value)} className={VELD} /></div>
+                    <div><label className={LABEL} htmlFor={`ts-tot${i}`}>Tot</label><input id={`ts-tot${i}`} type="time" step="1800" value={u.tot} onChange={(e) => wijzig(i, "tot", e.target.value)} className={VELD} /></div>
+                    {uren.length > 1 && <button className="pb-3 text-sm font-semibold text-accent" onClick={() => setUren((x) => x.filter((_, j) => j !== i))}>Weg</button>}
+                  </div>
                 ))}
-              </ul>
+                <button className="text-sm font-semibold text-accent underline" onClick={() => setUren((x) => [...x, { van: "12:00", tot: "17:00" }])}>+ Nog een tijdvak (bv. middag)</button>
+              </>
             )}
-            <div className="flex flex-wrap gap-2">
-              <button className="btn btn-outline !py-2" onClick={() => voegToe("open", "12:00", "17:00")}>Middag open (12:00 tot 17:00)</button>
-              <button className="btn btn-outline !py-2" onClick={() => voegToe("dicht", "18:00", "21:30")}>Avond dicht</button>
-              <button className="btn btn-outline !py-2" onClick={() => voegToe("dicht", "00:00", "24:00")}>Hele dag dicht</button>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-4">
-              <div>
-                <label className={LABEL} htmlFor="ts-soort">Soort</label>
-                <select id="ts-soort" value={soort} onChange={(e) => setSoort(e.target.value)} className={VELD}>
-                  <option value="open">Open zetten</option>
-                  <option value="dicht">Sluiten</option>
-                </select>
-              </div>
-              <div><label className={LABEL} htmlFor="ts-van">Van</label><input id="ts-van" type="time" step="1800" value={van} onChange={(e) => setVan(e.target.value)} className={VELD} /></div>
-              <div><label className={LABEL} htmlFor="ts-tot">Tot</label><input id="ts-tot" type="time" step="1800" value={tot} onChange={(e) => setTot(e.target.value)} className={VELD} /></div>
-              <div className="flex items-end"><button className="btn btn-primary w-full !py-2" onClick={() => voegToe(soort, van, tot)}>Toevoegen</button></div>
-            </div>
             {fout && <p role="alert" className="text-sm font-semibold text-accent">{fout}</p>}
+            <div className="flex flex-wrap gap-2">
+              {!isDicht && <button className="btn btn-primary !py-2" onClick={bewaar}>Bewaar uren</button>}
+              {!isDicht && <button className="btn btn-outline !py-2" onClick={dichtZetten}>Hele dag dicht</button>}
+              {(isDicht || eigenUren.length > 0) && <button className="btn btn-outline !py-2" onClick={standaard}>Terug naar standaard (18:00 tot 21:30)</button>}
+            </div>
           </div>
         )}
       </div>
