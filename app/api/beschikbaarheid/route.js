@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { gebruikVanRequest, supabaseAdmin, vandaagBE, plusDagen } from "../../../lib/server"
 import { bezetteDagen } from "../../../lib/google"
+import { beschikbareTijden } from "../../../lib/tijdsloten-db"
 
 // Geeft voor een maand terug welke dagen niet kiesbaar zijn (enkel ja of nee, geen details uit mijn agenda).
 export async function GET(request) {
@@ -14,5 +15,12 @@ export async function GET(request) {
   const { data } = await supabaseAdmin()
     .from("booking_requests").select("dag").eq("client_id", user.id).neq("status", "afgekeurd").like("dag", `${maand}%`)
   ;(data || []).forEach((r) => bezet.add(r.dag))
+  // Dagen die ik zelf gesloten heb en waarop geen enkel uur meer vrij is, zijn niet kiesbaar.
+  const { data: dicht } = await supabaseAdmin().from("vrije_tijdsloten").select("dag").eq("soort", "dicht").like("dag", `${maand}%`)
+  const gesloten = [...new Set((dicht || []).map((r) => r.dag))]
+  if (gesloten.length) {
+    const tijden = await beschikbareTijden(gesloten, 30)
+    gesloten.forEach((d) => { if (!tijden[d]?.length) bezet.add(d) })
+  }
   return NextResponse.json({ bezet: [...bezet] })
 }

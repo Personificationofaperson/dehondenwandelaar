@@ -81,3 +81,11 @@ alter table booking_requests add column if not exists toeslag_gratis boolean not
 alter table booking_requests add column if not exists oorspronkelijke_tijd text;
 alter table booking_requests drop constraint if exists booking_requests_status_check;
 alter table booking_requests add constraint booking_requests_status_check check (status in ('wacht','goedgekeurd','afgekeurd','voorstel'));
+
+-- Beschikbaarheid per dag: 'open' geeft extra uren vrij, 'dicht' sluit uren (ook de standaardavond).
+alter table vrije_tijdsloten add column if not exists soort text not null default 'open';
+alter table vrije_tijdsloten drop constraint if exists vrije_tijdsloten_soort_check;
+alter table vrije_tijdsloten add constraint vrije_tijdsloten_soort_check check (soort in ('open','dicht'));
+
+-- Welkomstmail: wordt een keer verstuurd bij de eerste keer inloggen.
+alter table clients add column if not exists welkom_verstuurd_op timestamptz;

@@ -70,6 +70,11 @@ function Omgeving({ sessie }) {
     setAanvragen(r.data || [])
   }, [sb, sessie.user.id])
   useEffect(() => { laad() }, [laad])
+  useEffect(() => {
+    if (klant && !klant.welkom_verstuurd_op) {
+      fetch("/api/welkom", { method: "POST", headers: { Authorization: `Bearer ${sessie.access_token}` } }).catch(() => {})
+    }
+  }, [klant?.id]) // eslint-disable-line
 
   async function antwoordVoorstel(id, actie) {
     await fetch("/api/voorstel", { method: "POST", headers: { Authorization: `Bearer ${sessie.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id, actie }) })
