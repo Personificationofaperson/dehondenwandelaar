@@ -45,10 +45,10 @@ function Paneel({ sessie }) {
     laad()
   }
 
-  async function beslis(id, actie) {
-    const res = await fetch("/api/beslis", { method: "POST", headers: kop, body: JSON.stringify({ id, actie }) })
+  async function beslis(id, actie, tijd) {
+    const res = await fetch("/api/beslis", { method: "POST", headers: kop, body: JSON.stringify({ id, actie, tijd }) })
     const j = await res.json()
-    setMelding(res.ok ? (actie === "goed" ? (j.agenda ? "Goedgekeurd en in je agenda gezet." : "Goedgekeurd. De agenda is nog niet gekoppeld, zet het er zelf in.") : "Afgekeurd.") : j.fout)
+    setMelding(res.ok ? (actie === "voorstel" ? "Voorstel verstuurd. De klant krijgt een mail en antwoordt zelf." : actie === "goed" ? (j.agenda ? "Goedgekeurd en in je agenda gezet." : "Goedgekeurd. De agenda is nog niet gekoppeld, zet het er zelf in.") : "Afgekeurd.") : j.fout)
     laad()
   }
 
@@ -75,6 +75,7 @@ function Paneel({ sessie }) {
   }
 
   const wachtend = data.aanvragen.filter((a) => a.status === "wacht")
+  const voorstellen = data.aanvragen.filter((a) => a.status === "voorstel")
   const naam = (id) => data.klanten.find((k) => k.id === id)?.naam || "Onbekend"
   const vandaag = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" })
   const tijd = (a) => (a.starttijd ? ` om ${a.starttijd}` : "")
@@ -84,7 +85,7 @@ function Paneel({ sessie }) {
   // Klant met de meest recente aanvraag staat bovenaan, klanten zonder aanvraag daarna.
   const laatste = (id) => data.aanvragen.filter((a) => a.client_id === id).reduce((m, a) => (a.created_at > m ? a.created_at : m), "")
   const klantenGesorteerd = [...data.klanten].sort((x, y) => (laatste(y.id) || "0" + y.created_at).localeCompare(laatste(x.id) || "0" + x.created_at))
-  const STATUS = { wacht: ["Wacht op jou", "text-accent"], goedgekeurd: ["Bevestigd", "text-moss-deep"], afgekeurd: ["Afgekeurd", "text-muted"] }
+  const STATUS = { wacht: ["Wacht op jou", "text-accent"], goedgekeurd: ["Bevestigd", "text-moss-deep"], afgekeurd: ["Afgekeurd", "text-muted"], voorstel: ["Wacht op klant", "text-accent"] }
 
   return (
     <div className="mx-auto max-w-4xl space-y-10">
@@ -107,10 +108,20 @@ function Paneel({ sessie }) {
                 <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}{tijd(a)}</p>
                 <p className="text-sm text-muted">{naam(a.client_id)} · {boekingLabel(a)}{a.toeslag > 0 ? ` · ${totaalVan(a)} euro, incl. ${a.toeslag} euro last-minute` : ""}{a.opmerking ? ` · ${a.opmerking}` : ""}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button className="btn btn-primary !py-2" onClick={() => beslis(a.id, "goed")}>Goedkeuren</button>
+                {a.duur && <VoorstelKnop kop={kop} aanvraag={a} onKies={(tijd) => beslis(a.id, "voorstel", tijd)} />}
                 <button className="btn btn-outline !py-2" onClick={() => beslis(a.id, "af")}>Afkeuren</button>
               </div>
+            </div>
+          ))}
+          {voorstellen.map((a) => (
+            <div key={a.id} className="card flex flex-wrap items-center justify-between gap-3 p-5">
+              <div>
+                <p className="font-display text-lg font-semibold capitalize text-ink">{mooieDatum(a.dag)}{tijd(a)}</p>
+                <p className="text-sm text-muted">{naam(a.client_id)} · voorstel verstuurd{a.oorspronkelijke_tijd ? `, was ${a.oorspronkelijke_tijd}` : ""} · wacht op antwoord van de klant</p>
+              </div>
+              <button className="btn btn-outline !py-2" onClick={() => beslis(a.id, "af")}>Afkeuren</button>
             </div>
           ))}
         </div>
@@ -197,6 +208,27 @@ function Paneel({ sessie }) {
 
       <WachtwoordKaart gebruiker={sessie.user} />
     </div>
+  )
+}
+
+// Knop "Ander uur voorstellen": laadt de vrije uren van die dag en toont een keuzelijst.
+function VoorstelKnop({ kop, aanvraag, onKies }) {
+  const [open, setOpen] = useState(false)
+  const [uren, setUren] = useState(null)
+  async function toon() {
+    setOpen(true)
+    const res = await fetch(`/api/beheer/uren?id=${aanvraag.id}`, { headers: kop })
+    const j = await res.json()
+    setUren(res.ok ? j.tijden : [])
+  }
+  if (!open) return <button className="btn btn-outline !py-2" onClick={toon}>Ander uur voorstellen</button>
+  if (uren === null) return <span className="text-sm text-muted">Even laden...</span>
+  if (uren.length === 0) return <span className="text-sm text-muted">Geen ander uur vrij</span>
+  return (
+    <select className={`${VELD} !py-2`} defaultValue="" onChange={(e) => e.target.value && onKies(e.target.value)} aria-label="Ander uur voorstellen">
+      <option value="" disabled>Kies een uur</option>
+      {uren.map((u) => <option key={u} value={u}>{u}</option>)}
+    </select>
   )
 }
 

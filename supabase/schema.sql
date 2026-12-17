@@ -76,3 +76,8 @@ alter table vrije_tijdsloten enable row level security;
 -- Gratis last-minute aanvragen per klant (zonder toeslag) en markering per aanvraag.
 alter table clients add column if not exists gratis_last_minute integer not null default 2;
 alter table booking_requests add column if not exists toeslag_gratis boolean not null default false;
+
+-- Tegenvoorstel: ik stel een ander uur voor, de klant keurt het goed of af.
+alter table booking_requests add column if not exists oorspronkelijke_tijd text;
+alter table booking_requests drop constraint if exists booking_requests_status_check;
+alter table booking_requests add constraint booking_requests_status_check check (status in ('wacht','goedgekeurd','afgekeurd','voorstel'));

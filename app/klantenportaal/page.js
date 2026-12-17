@@ -23,6 +23,7 @@ const STATUS = {
   wacht: { tekst: "Wacht op bevestiging", klas: "bg-accent-soft text-accent" },
   goedgekeurd: { tekst: "Bevestigd", klas: "bg-moss-soft text-moss-deep" },
   afgekeurd: { tekst: "Niet bevestigd", klas: "bg-sand text-muted" },
+  voorstel: { tekst: "Ik stel een ander uur voor", klas: "bg-accent-soft text-accent" },
 }
 
 export default function Account() {
@@ -69,6 +70,11 @@ function Omgeving({ sessie }) {
     setAanvragen(r.data || [])
   }, [sb, sessie.user.id])
   useEffect(() => { laad() }, [laad])
+
+  async function antwoordVoorstel(id, actie) {
+    await fetch("/api/voorstel", { method: "POST", headers: { Authorization: `Bearer ${sessie.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id, actie }) })
+    laad()
+  }
 
   const open = VERPLICHTE_VRAGEN.filter((v) => !(waarden[v.key] || "").trim()).length
 
@@ -146,6 +152,15 @@ function Omgeving({ sessie }) {
                   <p className="text-sm text-muted">{boekingLabel(a)} · {euro(totaalVan(a))}</p>
                 </div>
                 <span className={`rounded-pill px-3.5 py-1.5 text-sm font-bold ${STATUS[a.status].klas}`}>{STATUS[a.status].tekst}</span>
+                {a.status === "voorstel" && (
+                  <div className="w-full space-y-3 border-t border-ink/8 pt-3">
+                    <p className="text-sm text-ink">{a.oorspronkelijke_tijd ? `Om ${a.oorspronkelijke_tijd} kan ik helaas niet, maar ${a.starttijd} uur lukt wel.` : `${a.starttijd} uur lukt wel.`} Past dat voor jou?</p>
+                    <div className="flex gap-2">
+                      <button className="btn btn-primary !py-2" onClick={() => antwoordVoorstel(a.id, "ja")}>Past voor mij</button>
+                      <button className="btn btn-outline !py-2" onClick={() => antwoordVoorstel(a.id, "nee")}>Past niet</button>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
             <p className="pt-2 text-sm text-muted">{REGEL_VOORAF}</p>
