@@ -89,3 +89,6 @@ alter table vrije_tijdsloten add constraint vrije_tijdsloten_soort_check check (
 
 -- Welkomstmail: wordt een keer verstuurd bij de eerste keer inloggen.
 alter table clients add column if not exists welkom_verstuurd_op timestamptz;
+
+-- De server (service_role) moet de tabel kunnen lezen en schrijven.
+grant select, insert, update, delete on table public.vrije_tijdsloten to service_role;
